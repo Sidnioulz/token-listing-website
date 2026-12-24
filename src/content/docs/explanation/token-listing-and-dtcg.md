@@ -24,13 +24,15 @@ DTCG source files are optimised for authoring. Several of their features are con
 
 **Type inheritance is applied.** In a source file a token may omit `$type` and inherit it from a parent group or from the token it aliases. Every listing entry carries an explicit `$type`.
 
+**Deprecation inheritance is applied.** Deprecating a group deprecates everything inside it, except what sets `$deprecated` to `false`. Every listing entry carries the resulting `$deprecated`, so finding deprecated tokens never requires a look at their groups. Descriptions are not inherited in DTCG, nor in the listing.
+
 **Aliases are resolved.** A source value of `"{color.brand.500}"` becomes the target's value, and the path the resolution followed is recorded in `aliasChain`, ordered from the immediate target to the leaf. Group extension with `$extends` is likewise applied before listing.
 
 **References inside composite values are resolved too**, but the listing only records the chain for whole-token aliases. A typography token whose `fontFamily` sub-property is a reference has that sub-property resolved in `$value` and no `aliasChain`. Tools that need sub-property provenance re-read the source through `source.$ref`.
 
 **Resolver layering is applied.** The [resolver specification](https://www.designtokens.org/tr/2025.10/resolver/) describes sets that always apply and modifiers whose contexts apply conditionally, merged in `resolutionOrder`. The listing contains the merged result for each context, not the layers.
 
-Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a map from group path to its `$description` and `$deprecated`, emitted only for groups that carry either.
+Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a map from group path to its `$description` and `$deprecated`, emitted only for groups that declare either. It exists to rebuild the structure of groups, such as the sections of a documentation page, so each group only has what it declares itself.
 
 ## What is added
 

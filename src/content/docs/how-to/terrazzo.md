@@ -40,7 +40,7 @@ A platform is any place your tokens exist: a CSS bundle, a Sass file, a Figma li
 
 ### Reuse a Terrazzo plugin's naming
 
-Pass the plugin's format name as `name`. The listing plugin asks that plugin for each token's identifier, so the names in the listing are exactly the ones in the built file.
+Pass the plugin's format name as `name`. The listing plugin asks that plugin for each token's identifier and value, so both are exactly the ones in the built file. A CSS alias is listed as `var(--color-brand-500)`, for instance.
 
 ```ts
 listing({
@@ -185,15 +185,9 @@ listing({
 });
 ```
 
-## Control source paths
+## Source paths
 
-`source.$ref` is a path to the token's source file plus a JSON Pointer to the token inside it. Paths are relative to the resolver document when you build from a resolver, otherwise relative to the working directory. Set `resourceRoot` when your CI checks out the repository somewhere other than where the listing is consumed.
-
-```ts
-listing({
-  resourceRoot: "./packages/tokens/src/",
-});
-```
+`source.$ref` is a path to the token's source file plus a JSON Pointer to the token inside it. Paths are relative to the resolver document when you build from a resolver, otherwise relative to the working directory. There is nothing to configure.
 
 ## Verify the output
 

@@ -295,7 +295,7 @@ export default function mergeTokenListings(inputs, options = {}) {
           `mode "${entryMode}" of token "${entry.$name}" is not part of the merged mode values; declare it in a listing's "meta.modes" or in the "modes" option.`,
         );
       }
-      const identity = `${entry.$name} ${entryMode ?? ''}`;
+      const identity = JSON.stringify([entry.$name, entryMode]);
       const existing = entriesByIdentity.get(identity);
       if (existing === undefined) {
         entriesByIdentity.set(identity, entry);

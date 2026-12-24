@@ -147,10 +147,11 @@ This tutorial shows the Token Listing v1 output. At the time of writing, the pub
    - `$name` is the dotted path of the token. `$type` was inherited from the group and is now explicit.
    - `$value` is resolved. The alias `{color.brand.500}` is gone, but `aliasChain` remembers it.
    - `platforms.css.name` is the exact CSS variable the CSS plugin emitted. A documentation site can print it without knowing Terrazzo's naming rules.
-   - `previewValue` is a plain CSS color, ready to drop into a swatch.
+   - `platforms.css.value` is the value as it was built. The CSS plugin preserves aliases, so this one is a `var()`.
+   - `previewValue` is a plain CSS color, ready to drop into a swatch. References are always resolved here.
    - `source.$ref` points back at the token's location in your source file, down to the line.
 
-   The listing also has a `meta` object at the top. For now it only records the format version, the tool that produced it, and the one platform you configured.
+   The listing also has a `meta` object at the top. For now it records the format version, the tool that produced it, the one platform you configured, and the descriptions of your token groups.
 
 </Steps>
 

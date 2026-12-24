@@ -201,6 +201,14 @@ describe('mergeTokenListings', () => {
       assert.equal(merged.data.length, 2);
     });
 
+    it('keeps apart names and modes that read the same once joined', () => {
+      const merged = mergeTokenListings([
+        listing({}, [token('color.a dark', '#fff')]),
+        { listing: listing({}, [token('color.a', '#000')]), mode: 'dark' },
+      ]);
+      assert.equal(merged.data.length, 2);
+    });
+
     it('throws on conflicting duplicates by default', () => {
       assert.throws(
         () =>

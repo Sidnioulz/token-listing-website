@@ -29,7 +29,7 @@ The two halves matter for different reasons. The catalogue tells a tool what col
 
 Presence carries meaning. If a token has no `css` entry, it was not built for CSS, whether because the plugin skipped it (a composite value with no CSS shorthand, for instance) or because the team filtered it out. Tools should treat that as information rather than as missing data. An empty `platforms` object, which the specification allows, means the producer was not configured with any platforms at all.
 
-Two optional fields refine the picture. `value` is the built value on that platform, useful when a tool wants to show `rgb(36% 25% 81%)` next to the CSS name rather than a converted preview. `deprecated` lets a platform deprecate a token independently of the source, which happens when a name is being migrated on one output only.
+Two optional fields refine the picture. `value` is the value as built on that platform, useful when a tool wants to show `rgb(36% 25% 81%)` next to the CSS name rather than a converted preview. Teams choose whether a build preserves references or resolves them, and `value` follows that choice: an aliased token may well have the value `var(--color-brand-500)`. `previewValue`, on the other hand, is always resolved. `deprecated` lets a platform deprecate a token independently of the source, which happens when a name is being migrated on one output only.
 
 ### Source of truth
 

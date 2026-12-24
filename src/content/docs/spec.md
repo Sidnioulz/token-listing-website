@@ -113,7 +113,7 @@ Each entry has:
 | Field        | Type              | Required | Semantics                                                                    |
 |--------------|-------------------|----------|------------------------------------------------------------------------------|
 | `name`       | string            | yes      | Token identifier on this platform (CSS variable, Figma path, etc.).          |
-| `value`      | string            | no       | Built/serialised value on this platform.                                     |
+| `value` | string | no | Value as built on this platform. It MAY be a reference in the platform's own syntax, e.g. `var(--color-brand-500)`, when the build preserves references. |
 | `deprecated` | string \| boolean | no       | Per-platform deprecation marker. May diverge from token-level `$deprecated`. |
 
 ### `mode`
@@ -163,6 +163,8 @@ Sub-property aliases inside structured values (e.g. a typography object referenc
 - **Semantics:** a valid CSS expression that previews the token. Producers MAY omit when no useful preview is computable.
 
 Producers MUST emit a string. Numeric internal values SHOULD be coerced to strings. Empty strings SHOULD NOT be emitted.
+
+References to other tokens MUST be resolved, even when the platforms preserve them, so that a preview renders on its own.
 
 ### `source`
 

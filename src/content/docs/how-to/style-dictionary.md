@@ -21,8 +21,8 @@ If you are considering writing one, these are the requirements the [specificatio
 | --- | --- |
 | `$name`, `$type`, `$description`, `$deprecated` | The DTCG properties on each token in `allTokens`. |
 | `$value` | The resolved value after reference resolution. |
-| `platforms.<id>.name` | The `name` transform output of each configured platform, so the listing must run after, or read from, the other platforms. |
-| `platforms.<id>.value` | Each platform's transformed value. |
+| `platforms.<id>.name` | The `name` transform output of each configured platform, with the prefix its format adds (`--`, `$`), so the listing must run after, or read from, the other platforms. |
+| `platforms.<id>.value` | The value each platform writes to its files, which keeps references when `outputReferences` is set. |
 | `aliasChain` | The chain of `original.$value` references, walked with `usesReferences` and `getReferences`. |
 | `previewValue` | A CSS value; the `css` transform group output is a reasonable default. |
 | `mode` and `meta.modes` | Style Dictionary has no native mode concept. A resolver-based build, or one build per theme, would need to be merged. |

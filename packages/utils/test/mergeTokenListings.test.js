@@ -45,7 +45,7 @@ describe('mergeTokenListings', () => {
     it('accepts bare listings and { listing, mode } wrappers alike', () => {
       const merged = mergeTokenListings([
         listing({}, [token('color.a', '#000')]),
-        { listing: listing({}, [token('color.b', '#fff')]), mode: 'dark' },
+        { listing: listing({}, [token('color.b', '#fff')]), mode: { theme: 'dark' } },
       ]);
       assert.equal(merged.data.length, 2);
     });
@@ -136,51 +136,112 @@ describe('mergeTokenListings', () => {
     });
   });
 
-  describe('mode stamping', () => {
-    it('stamps the input mode onto entries without one', () => {
+  describe('modes', () => {
+    const theme = { name: 'theme', values: ['light', 'dark'] };
+    const density = { name: 'density', values: ['default', 'compact'] };
+    const modesOf = ({ data }, name) =>
+      data
+        .filter((entry) => entry.$name === name)
+        .map((entry) => entry.$extensions.listing.mode);
+
+    it('gives the modes of an input to its entries', () => {
       const merged = mergeTokenListings([
-        { listing: listing({}, [token('color.bg', '#fff')]), mode: 'light' },
-        { listing: listing({}, [token('color.bg', '#000')]), mode: 'dark' },
+        { listing: listing({}, [token('color.bg', '#fff')]), mode: { theme: 'light' } },
+        { listing: listing({}, [token('color.bg', '#000')]), mode: { theme: 'dark' } },
       ]);
-      assert.deepEqual(
-        merged.data.map((entry) => entry.$extensions.listing.mode),
-        ['light', 'dark'],
+      assert.deepEqual(modesOf(merged, 'color.bg'), [{ theme: 'light' }, { theme: 'dark' }]);
+    });
+
+    it('combines the modes of an input with the ones of its entries, which take precedence', () => {
+      const merged = mergeTokenListings([
+        {
+          listing: listing({}, [
+            token('gap', 4, { mode: { density: 'compact' } }),
+            token('color.bg', '#888', { mode: { theme: 'dim' } }),
+          ]),
+          mode: { theme: 'dark' },
+        },
+      ]);
+      assert.deepEqual(modesOf(merged, 'gap'), [{ theme: 'dark', density: 'compact' }]);
+      assert.deepEqual(modesOf(merged, 'color.bg'), [{ theme: 'dim' }]);
+    });
+
+    it('lists tokens that no input mode changes once, without a mode', () => {
+      const merged = mergeTokenListings([
+        {
+          listing: listing({}, [token('gap', 8), token('color.bg', '#fff')]),
+          mode: { theme: 'light' },
+        },
+        {
+          listing: listing({}, [token('gap', 8), token('color.bg', '#000')]),
+          mode: { theme: 'dark' },
+        },
+      ]);
+      assert.deepEqual(modesOf(merged, 'gap'), [undefined]);
+      assert.equal(merged.data.length, 3);
+    });
+
+    it('only keeps the modes that change a token, when built for several', () => {
+      const inputs = ['light', 'dark'].flatMap((themeValue) =>
+        ['default', 'compact'].map((densityValue) => ({
+          listing: listing({}, [
+            token('white', '#fff'),
+            token('bg', themeValue),
+            token('gap', densityValue),
+            token('both', themeValue + densityValue),
+          ]),
+          mode: { theme: themeValue, density: densityValue },
+        })),
       );
+      const merged = mergeTokenListings(inputs, { modes: [theme, density] });
+      assert.deepEqual(modesOf(merged, 'white'), [undefined]);
+      assert.deepEqual(modesOf(merged, 'bg'), [{ theme: 'light' }, { theme: 'dark' }]);
+      assert.deepEqual(modesOf(merged, 'gap'), [{ density: 'default' }, { density: 'compact' }]);
+      assert.equal(modesOf(merged, 'both').length, 4);
     });
 
-    it('never overrides an entry-level mode', () => {
-      const merged = mergeTokenListings([
-        { listing: listing({}, [token('color.bg', '#888', { mode: 'dim' })]), mode: 'dark' },
+    it('keeps modes when some of their values were not merged, or lack the token', () => {
+      const light = { listing: listing({}, [token('a', 1), token('b', 1)]), mode: { theme: 'light' } };
+      const dark = { listing: listing({}, [token('a', 1)]), mode: { theme: 'dark' } };
+      assert.deepEqual(modesOf(mergeTokenListings([light, dark]), 'b'), [{ theme: 'light' }]);
+      assert.deepEqual(modesOf(mergeTokenListings([light]), 'a'), [{ theme: 'light' }]);
+
+      const modes = [{ name: 'theme', values: ['light', 'dark', 'contrast'] }];
+      assert.deepEqual(modesOf(mergeTokenListings([light, dark], { modes }), 'a'), [
+        { theme: 'light' },
+        { theme: 'dark' },
       ]);
-      assert.equal(merged.data[0].$extensions.listing.mode, 'dim');
     });
 
-    it('treats "." and empty input modes as the default mode', () => {
-      const merged = mergeTokenListings([
-        { listing: listing({}, [token('color.bg', '#fff')]), mode: '.' },
-      ]);
-      assert.ok(!('mode' in merged.data[0].$extensions.listing));
+    it('does not drop modes set by the producers', () => {
+      const entries = ['light', 'dark'].map((value) => token('a', 1, { mode: { theme: value } }));
+      assert.equal(mergeTokenListings([listing({}, entries)]).data.length, 2);
     });
 
     it('does not mutate the input listings', () => {
       const input = listing({}, [token('color.bg', '#fff')]);
-      mergeTokenListings([{ listing: input, mode: 'dark' }]);
+      mergeTokenListings([{ listing: input, mode: { theme: 'dark' } }]);
       assert.ok(!('mode' in input.data[0].$extensions.listing));
     });
 
-    it('throws for modes missing from the merged catalog', () => {
-      assert.throws(
-        () =>
-          mergeTokenListings([
-            {
-              listing: listing({ modes: [{ name: 'theme', values: ['light', 'dark'] }] }, [
-                token('color.bg', '#fff'),
-              ]),
-              mode: 'blue',
-            },
-          ]),
-        /mode "blue" of token "color.bg"/,
-      );
+    it('throws for names and values missing from the merged catalog', () => {
+      const merge = (mode) =>
+        mergeTokenListings([
+          { listing: listing({ modes: [theme, density] }, [token('color.bg', '#fff')]), mode },
+        ]);
+      assert.throws(() => merge({ theme: 'blue' }), /mode \{"theme":"blue"\} of token "color.bg"/);
+      assert.throws(() => merge({ contrast: 'dark' }), /is not part of the merged modes/);
+      // A value of another mode
+      assert.throws(() => merge({ density: 'dark' }), /is not part of the merged modes/);
+    });
+
+    it('throws when the mode of an input is not an object of strings', () => {
+      for (const mode of ['dark', ['dark'], null, { theme: 1 }, { theme: '' }]) {
+        assert.throws(
+          () => mergeTokenListings([{ listing: listing(), mode }]),
+          /the mode of inputs\[0\] must be an object of mode names and values/,
+        );
+      }
     });
   });
 
@@ -195,18 +256,19 @@ describe('mergeTokenListings', () => {
 
     it('keeps same-name entries with different modes apart', () => {
       const merged = mergeTokenListings([
-        { listing: listing({}, [token('color.a', '#fff')]), mode: 'light' },
-        { listing: listing({}, [token('color.a', '#000')]), mode: 'dark' },
+        { listing: listing({}, [token('color.a', '#fff')]), mode: { theme: 'light' } },
+        { listing: listing({}, [token('color.a', '#000')]), mode: { theme: 'dark' } },
       ]);
       assert.equal(merged.data.length, 2);
     });
 
-    it('keeps apart names and modes that read the same once joined', () => {
-      const merged = mergeTokenListings([
-        listing({}, [token('color.a dark', '#fff')]),
-        { listing: listing({}, [token('color.a', '#000')]), mode: 'dark' },
-      ]);
-      assert.equal(merged.data.length, 2);
+    it('identifies entries regardless of the order of their modes', () => {
+      const modes = [
+        { theme: 'dark', density: 'compact' },
+        { density: 'compact', theme: 'dark' },
+      ];
+      const merged = mergeTokenListings(modes.map((mode) => listing({}, [token('a', 1, { mode })])));
+      assert.equal(merged.data.length, 1);
     });
 
     it('throws on conflicting duplicates by default', () => {

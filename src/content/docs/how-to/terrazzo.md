@@ -57,7 +57,7 @@ Tokens the plugin did not build are left out of that platform. For instance, the
 
 ### Name tokens on a platform without a plugin
 
-Pass a function instead. It receives the token, the current mode, the whole token set and a logger, and returns the name or `undefined` to exclude the token.
+Pass a function instead. It receives the token, the modes of the current entry, the whole token set and a logger, and returns the name or `undefined` to exclude the token.
 
 ```ts
 listing({
@@ -80,7 +80,7 @@ listing({
     sass: {
       description: "Sass variables (modes are not supported by the legacy app)",
       name: "@terrazzo/plugin-sass",
-      filter: ({ mode }) => mode === ".",
+      filter: ({ mode }) => Object.keys(mode).length === 0,
     },
     figma: {
       description: "Figma variables",
@@ -91,11 +91,13 @@ listing({
 });
 ```
 
-`"."` is the default mode. The `sass` example above lists only the mode-less value of each token.
+`mode` is an object of mode names and values, such as `{ theme: "dark" }`. It is empty for entries that are not specific to any mode, which are the only ones that the `sass` example above lists.
 
 ## Declare modes
 
-Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. Declare them so consumers can build mode selectors from `meta.modes`.
+Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. The plugin finds them on its own, and lists a token once per context of the modifiers that change it. Use the `modes` option to override their descriptions. The names, values and defaults that you pass must match the resolver.
+
+If your tokens use Terrazzo's `$extensions.mode` instead, declare the modes that their values belong to. Values that you don't declare are listed under a mode named `tzMode`.
 
 ```ts
 listing({
@@ -115,7 +117,7 @@ listing({
 });
 ```
 
-Use the same names and values as your resolver's modifiers and contexts. A token that varies across a mode produces one entry per value, each tagged with `mode`.
+A token that varies by theme has one entry per value, with `mode` set to `{ "theme": "light" }` and `{ "theme": "dark" }`. A platform's `value` is only listed for the contexts that its plugin builds, so check that the CSS plugin's `permutations` cover them.
 
 ## Declare a source of truth
 
@@ -224,7 +226,7 @@ export default defineConfig({
       modes: [{ name: "theme", values: ["light", "dark"], default: "light" }],
       platforms: {
         css: "@terrazzo/plugin-css",
-        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => mode === "." },
+        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => Object.keys(mode).length === 0 },
         figma: {
           description: "Figma variables",
           name: ({ token }) => token.id.replace(/\./g, "/"),

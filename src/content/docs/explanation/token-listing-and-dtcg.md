@@ -39,7 +39,7 @@ Everything Token Listing adds lives under `$extensions.listing` on each entry, o
 | Addition | Where | What it carries |
 | --- | --- | --- |
 | Platform names and values | `listing.platforms` | The token's identifier, and optionally its built value and deprecation, on each platform. |
-| Mode | `listing.mode`, `meta.modes` | Which resolver context an entry belongs to, and the catalogue of modes. |
+| Mode | `listing.mode`, `meta.modes` | Which resolver contexts an entry is specific to, and the catalogue of modes. |
 | Preview | `listing.previewValue` | A CSS expression to render the token with. |
 | Subtype | `listing.subtype` | A finer-grained hint than `$type`, from a closed list. |
 | Provenance | `listing.source` | Where the token was authored, and which resolver entry brought it in. |
@@ -55,7 +55,7 @@ DTCG recommends reverse domain notation for extension keys so that vendors do no
 
 A few areas are underspecified in DTCG for a build output, and the listing takes a position:
 
-- **One entry per token per mode.** DTCG has no notion of a token's value "in a mode"; the resolver produces a whole token set per input. The listing enumerates that set per context and tags each entry, so consumers never run the resolver.
+- **One entry per token per mode.** DTCG has no notion of a token's value "in a mode"; the resolver produces a whole token set per input. The listing enumerates the contexts that change each token and tags its entries with them, so consumers never run the resolver.
 - **Existence on a platform is explicit.** DTCG cannot say which tokens a given output includes. In the listing, the presence of a `platforms` entry means the token exists there; absence means it does not.
 - **Previews are CSS.** DTCG values are platform-neutral by design. The listing chooses CSS as the preview language because it is the most widely available rendering engine for documentation, and because a consumer that has no CSS engine can ignore the field.
 

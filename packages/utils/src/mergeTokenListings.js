@@ -8,7 +8,6 @@
  */
 
 const TOKEN_LISTING_VERSION = 1;
-const DEFAULT_MODE = '.';
 
 /**
  * @param {string} message
@@ -47,15 +46,15 @@ function deepEqual(a, b) {
 /**
  * @param {MergeTokenListingsInput} input
  * @param {number} index
- * @returns {{ listing: TokenListing, mode: string | undefined }}
+ * @returns {{ listing: TokenListing, mode: Record<string, string> }}
  */
 function normalizeInput(input, index) {
   const wrapper =
     input && typeof input === 'object' && 'listing' in input
-      ? /** @type {{ listing: TokenListing, mode?: string }} */ (input)
-      : { listing: /** @type {TokenListing} */ (input), mode: undefined };
+      ? /** @type {{ listing: TokenListing, mode?: Record<string, string> }} */ (input)
+      : { listing: /** @type {TokenListing} */ (input) };
 
-  const { listing, mode } = wrapper;
+  const { listing, mode = {} } = wrapper;
   if (
     !listing ||
     typeof listing !== 'object' ||
@@ -73,13 +72,17 @@ function normalizeInput(input, index) {
       )}; only Token Listing Format version ${TOKEN_LISTING_VERSION} documents can be merged.`,
     );
   }
-  if (mode !== undefined && typeof mode !== 'string') {
-    throw mergeError(`the mode of inputs[${index}] must be a string, got ${typeof mode}.`);
+  if (
+    !mode ||
+    typeof mode !== 'object' ||
+    Array.isArray(mode) ||
+    Object.values(mode).some((value) => typeof value !== 'string' || value === '')
+  ) {
+    throw mergeError(
+      `the mode of inputs[${index}] must be an object of mode names and values, e.g. { theme: 'dark' }, got ${JSON.stringify(mode)}.`,
+    );
   }
-  return {
-    listing,
-    mode: mode === '' || mode === DEFAULT_MODE ? undefined : mode,
-  };
+  return { listing, mode };
 }
 
 /**
@@ -212,38 +215,89 @@ function mergeSourceOfTruth(inputs, options) {
 }
 
 /**
- * Returns the entry as-is when it already carries the wanted mode, or a copy stamped with the
- * input's mode. Never mutates the source listing.
+ * Returns a copy of the entry with the passed mode, or without any if it is empty.
  *
  * @param {ListedToken} entry
- * @param {string | undefined} inputMode
+ * @param {Record<string, string>} mode
  * @returns {ListedToken}
  */
-function withMode(entry, inputMode) {
-  const entryMode = entry.$extensions?.listing?.mode;
-  if (inputMode === undefined || entryMode !== undefined) {
-    return entry;
-  }
+function withMode(entry, mode) {
+  const { mode: _, ...listing } = entry.$extensions.listing;
   return {
     ...entry,
     $extensions: {
       ...entry.$extensions,
-      listing: {
-        ...entry.$extensions.listing,
-        mode: inputMode,
-      },
+      listing: Object.keys(mode).length > 0 ? { ...listing, mode } : listing,
     },
   };
 }
 
 /**
- * Merges several Token Listing documents into one, typically partial listings produced by one
- * build per mode context (e.g. a light build and a dark build).
+ * Serializes a mode regardless of the order of its keys.
  *
- * Entries are identified by their `$name` and mode: an entry without a mode takes the mode of
- * the input it came from (pass `{ listing, mode }` wrappers to label unstamped partial
- * listings). Identical duplicate entries are deduplicated; conflicting duplicates are handled
- * per the `onConflict` option.
+ * @param {Record<string, string>} mode
+ */
+function getModeKey(mode) {
+  return JSON.stringify(Object.entries(mode).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/**
+ * @param {Record<string, string>} mode
+ * @param {string} tokenName
+ * @param {TokenListingModeOption[]} modes
+ */
+function validateMode(mode, tokenName, modes) {
+  if (modes.length === 0) return;
+  for (const [name, value] of Object.entries(mode)) {
+    const declared = modes.find((option) => option.name === name);
+    if (!declared || !declared.values.includes(value)) {
+      throw mergeError(
+        `mode ${JSON.stringify({ [name]: value })} of token "${tokenName}" is not part of the merged modes; declare it in a listing's "meta.modes" or in the "modes" option.`,
+      );
+    }
+  }
+}
+
+/**
+ * Drops a mode from the entries of a token when it makes no difference: the token has an entry
+ * for each value of the mode, and they only differ by that value.
+ *
+ * @param {ListedToken[]} entries All the entries of a token
+ * @param {string} name
+ * @param {string[]} values
+ * @returns {ListedToken[]}
+ */
+function dropModeWithoutEffect(entries, name, values) {
+  /** @type {Map<string, ListedToken[]>} */
+  const entriesByOtherModes = new Map();
+  for (const entry of entries) {
+    const { [name]: value, ...otherModes } = entry.$extensions.listing.mode ?? {};
+    if (value === undefined) return entries;
+    const key = getModeKey(otherModes);
+    const group = entriesByOtherModes.get(key) ?? [];
+    entriesByOtherModes.set(key, [...group, withMode(entry, otherModes)]);
+  }
+
+  const groups = [...entriesByOtherModes.values()];
+  const hasNoEffect =
+    values.length > 1 &&
+    groups.every(
+      ([first, ...others]) =>
+        others.length === values.length - 1 && others.every((entry) => deepEqual(first, entry)),
+    );
+  return hasNoEffect ? groups.map(([first]) => first) : entries;
+}
+
+/**
+ * Merges several Token Listing documents into one, typically partial listings produced by one
+ * build per mode value (e.g. a light build and a dark build).
+ *
+ * Pass `{ listing, mode }` wrappers to tell which modes a listing was built for. Its entries take
+ * these modes, next to the ones they already have. Modes that make no difference to a token are
+ * then dropped, so that tokens that are the same in all builds are listed once.
+ *
+ * Entries are identified by their `$name` and mode. Identical duplicate entries are deduplicated;
+ * conflicting duplicates are handled per the `onConflict` option.
  *
  * @param {MergeTokenListingsInput[]} inputs
  * @param {MergeTokenListingsOptions} [options]
@@ -282,37 +336,53 @@ export default function mergeTokenListings(inputs, options = {}) {
     meta.sourceOfTruth = sourceOfTruth;
   }
 
-  const knownModeValues = new Set(modes.flatMap((mode) => mode.values));
-
-  /** @type {Map<string, ListedToken>} */
-  const entriesByIdentity = new Map();
+  /** @type {Map<string, Map<string, ListedToken>>} */
+  const entriesByName = new Map();
   for (const { listing, mode: inputMode } of normalized) {
     for (const sourceEntry of listing.data) {
-      const entry = withMode(sourceEntry, inputMode);
-      const entryMode = entry.$extensions?.listing?.mode;
-      if (entryMode !== undefined && knownModeValues.size > 0 && !knownModeValues.has(entryMode)) {
-        throw mergeError(
-          `mode "${entryMode}" of token "${entry.$name}" is not part of the merged mode values; declare it in a listing's "meta.modes" or in the "modes" option.`,
-        );
-      }
-      const identity = JSON.stringify([entry.$name, entryMode]);
-      const existing = entriesByIdentity.get(identity);
+      const { $name } = sourceEntry;
+      const mode = { ...inputMode, ...sourceEntry.$extensions.listing.mode };
+      validateMode(mode, $name, modes);
+      const entry = withMode(sourceEntry, mode);
+
+      const entriesByMode = entriesByName.get($name) ?? new Map();
+      entriesByName.set($name, entriesByMode);
+      const key = getModeKey(mode);
+      const existing = entriesByMode.get(key);
       if (existing === undefined) {
-        entriesByIdentity.set(identity, entry);
+        entriesByMode.set(key, entry);
       } else if (!deepEqual(existing, entry)) {
         if (onConflict === 'error') {
           throw mergeError(
-            `token "${entry.$name}"${
-              entryMode !== undefined ? ` in mode "${entryMode}"` : ''
+            `token "${$name}"${
+              Object.keys(mode).length > 0 ? ` in mode ${JSON.stringify(mode)}` : ''
             } appears in several listings with different content; pass "onConflict" to pick a resolution strategy.`,
           );
         }
         if (onConflict === 'last') {
-          entriesByIdentity.set(identity, entry);
+          entriesByMode.set(key, entry);
         }
       }
     }
   }
 
-  return { meta, data: [...entriesByIdentity.values()] };
+  // Only modes set by this function can be without effect: the others are up to the producers.
+  /** @type {Map<string, Set<string>>} */
+  const inputModes = new Map();
+  for (const { mode } of normalized) {
+    for (const [name, value] of Object.entries(mode)) {
+      inputModes.set(name, (inputModes.get(name) ?? new Set()).add(value));
+    }
+  }
+
+  const data = [...entriesByName.values()].flatMap((entriesByMode) => {
+    let entries = [...entriesByMode.values()];
+    for (const [name, inputValues] of inputModes) {
+      const values = modes.find((mode) => mode.name === name)?.values ?? [...inputValues];
+      entries = dropModeWithoutEffect(entries, name, values);
+    }
+    return entries;
+  });
+
+  return { meta, data };
 }

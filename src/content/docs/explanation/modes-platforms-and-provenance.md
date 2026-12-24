@@ -9,17 +9,23 @@ Most of the fields in `$extensions.listing` serve one of three purposes: saying 
 
 A token system that supports light and dark themes, or mobile and desktop sizes, has tokens whose values depend on context. In DTCG this is expressed with a resolver: a modifier such as `theme` has contexts such as `light` and `dark`, and each context layers extra token files onto the base sets. The listing calls the modifier a **mode** and the contexts its **values**.
 
-The listing does not nest the variants inside a token. It emits one entry per token per mode value, each a complete token with its own `$value`, its own platform values and its own alias chain, tagged with `mode`. A token that does not vary appears once with no `mode` field.
+The listing does not nest the variants inside a token. It emits one entry per token per mode value, each a complete token with its own `$value`, its own platform values and its own alias chain. Its `mode` field says which values the entry is for, by mode name: `{ "theme": "dark" }`. A token that does not vary appears once with no `mode` field.
 
-This shape was chosen because it keeps every entry self-contained. A consumer that filters `data` by `mode === "dark"` gets a complete dark token set. A consumer that groups by `$name` gets every token with all its variants. A diff tool that compares two listings line by line sees a mode change as a change to one entry. None of these needs to know how the build layered its files.
+This shape was chosen because it keeps every entry self-contained. A consumer that keeps the entries whose `mode.theme` is `"dark"` or absent gets a complete dark token set. A consumer that groups by `$name` gets every token with all its variants. A diff tool that compares two listings line by line sees a mode change as a change to one entry. None of these needs to know how the build layered its files.
 
 The catalogue in `meta.modes` is what lets a tool build a switcher without scanning `data`. Each mode has a `name`, its possible `values`, an optional `description` and an optional `default`. When a listing is built from a resolver these correspond one to one with modifiers; without a resolver, the producer declares them from its own configuration.
 
+### Tokens that vary by several modes
+
+Most tokens vary by one mode at most: colors change with the theme, spacing with the density. An entry only names the modes that change its token, so adding a density mode to a system does not add a single entry to its colors. That is also what makes an entry trustworthy: whatever it does not mention does not matter to it.
+
+Some tokens do depend on several modes, because two modifiers set them, or because they alias a token that varies by another mode. They have one entry per combination, such as `{ "theme": "dark", "density": "compact" }`. The resolver specification recommends **orthogonal** modifiers, where no two modifiers provide values for the same token, so these combinations stay rare in practice.
+
+`mode` is an object rather than a plain value like `"dark"` for the same reason resolver inputs are: values only mean something within their mode. A theme and a density can both have a `default` value.
+
 ### The edges of the model
 
-The resolver specification recommends **orthogonal** modifiers: no two modifiers should provide values for the same token, because otherwise `resolutionOrder` silently decides which wins. Token Listing's single `mode` string per entry assumes the same discipline. A token that varies along `theme` produces `light` and `dark` entries; a token that varies along `device` produces `mobile` and `desktop` entries; a token that varied along both at once would need the cartesian product, which v1 does not model. In practice orthogonal systems avoid this, and it is one of the reasons the resolver spec asks for orthogonality.
-
-Modes are also flat: there is no hierarchy of modes, and no way to say that one mode only applies within another. Producers that need more structure can describe it in a namespaced extension field.
+Modes are flat: there is no hierarchy of modes, and no way to say that one mode only applies within another. Producers that need more structure can describe it in a namespaced extension field.
 
 ## Platforms: where a token exists
 
@@ -51,4 +57,4 @@ Provenance could have been left to consumers: give them `source.$ref` and let th
 
 ## Putting the three together
 
-A single entry in a listing might say: this is `color.semantic.fg`, in `dark` mode, called `--color-semantic-fg` in CSS with value `#ffffff`, aliasing `color.white`, authored in Figma except that this dark variant is curated in CSS, and defined at line 8 of `theme/dark.json`, which the resolver's dark context pulled in. Every clause of that sentence is a field, and every field is something the build knew and the tool would otherwise have had to work out.
+A single entry in a listing might say: this is `color.semantic.fg`, in the `dark` theme, called `--color-semantic-fg` in CSS with value `#ffffff`, aliasing `color.white`, authored in Figma except that this dark variant is curated in CSS, and defined at line 8 of `theme/dark.json`, which the resolver's dark context pulled in. Every clause of that sentence is a field, and every field is something the build knew and the tool would otherwise have had to work out.

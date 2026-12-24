@@ -25,7 +25,7 @@ If you are considering writing one, these are the requirements the [specificatio
 | `platforms.<id>.value` | The value each platform writes to its files, which keeps references when `outputReferences` is set. |
 | `aliasChain` | The chain of `original.$value` references, walked with `usesReferences` and `getReferences`. |
 | `previewValue` | A CSS value; the `css` transform group output is a reasonable default. |
-| `mode` and `meta.modes` | Style Dictionary has no native mode concept. A resolver-based build, or one build per theme, would need to be merged. |
+| `mode` and `meta.modes` | Style Dictionary has no native mode concept. One build per theme gives one listing per theme, to merge into one where each entry names its modes, e.g. `{ "theme": "dark" }`. |
 | `source.$ref` | `filePath` plus the token's `path` converted to a JSON Pointer. |
 | `meta.groups` | Group-level `$description` and `$deprecated`, which Style Dictionary drops when flattening. |
 

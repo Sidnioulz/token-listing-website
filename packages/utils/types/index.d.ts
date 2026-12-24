@@ -33,7 +33,8 @@ export interface TokenListingExtension {
   aliasChain?: string[];
   previewValue?: string;
   subtype?: TokenListingSubtype;
-  mode?: string;
+  /** Value of each mode that the entry is specific to, by mode name, e.g. `{ theme: 'dark' }`. */
+  mode?: Record<string, string>;
   sourceOfTruth?: string;
   source?: {
     $ref: string;
@@ -71,10 +72,12 @@ export interface TokenListing {
 }
 
 /**
- * A listing to merge, optionally wrapped to label the mode its entries belong to. The mode
- * only applies to entries that do not already carry one.
+ * A listing to merge, optionally wrapped to tell which modes it was built for, by mode name. Its
+ * entries take these modes, except the ones they already have a value for.
  */
-export type MergeTokenListingsInput = TokenListing | { listing: TokenListing; mode?: string };
+export type MergeTokenListingsInput =
+  | TokenListing
+  | { listing: TokenListing; mode?: Record<string, string> };
 
 export interface MergeTokenListingsOptions {
   /** Producer name of the merged document. Required when the inputs disagree. */

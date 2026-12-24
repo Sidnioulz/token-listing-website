@@ -50,7 +50,7 @@ You need Node.js 20 or later. You do not need Terrazzo or any other token tool: 
          <tr>
            <td><span class="swatch" style="background:${l.previewValue ?? "transparent"}"></span></td>
            <td><code>${t.$name}</code>${deprecated ? ` <mark>deprecated</mark>` : ""}</td>
-           <td>${hasModes ? (l.mode ?? "") : ""}</td>
+           <td>${hasModes ? Object.values(l.mode ?? {}).join(", ") : ""}</td>
            <td>${css ? `<code>${css.name}</code>` : "<em>not in CSS</em>"}</td>
            <td>${l.aliasChain ? l.aliasChain.map((id) => `<code>${id}</code>`).join(" → ") : ""}</td>
            <td>${t.$description ?? ""}</td>
@@ -63,7 +63,7 @@ You need Node.js 20 or later. You do not need Terrazzo or any other token tool: 
 
    - `previewValue` is already valid CSS, so the swatch is one inline style.
    - `platforms.css` is present only when the token exists in CSS. Its `name` is the variable to print. A missing entry is information too: the token is not built for that platform.
-   - `mode` is absent on entries that do not vary, so the same code handles listings with and without modes.
+   - `mode` is an object of mode names and values, such as `{ "theme": "dark" }`. It is absent on entries that do not vary, so the same code handles listings with and without modes.
    - `aliasChain` is an ordered list of token ids, so rendering the chain is a `join`.
 
 5. Write the page.
@@ -103,7 +103,7 @@ You need Node.js 20 or later. You do not need Terrazzo or any other token tool: 
    | white swatch | `color.semantic.fg` | dark | `--color-semantic-fg` | `color.white` |
    | red swatch | `color.legacy.danger` deprecated | | `--color-legacy-danger` | |
 
-   The semantic text color appears twice because it has two modes. Nothing in the script special-cased that: a listing entry is always one token in one mode, and the script rendered one row per entry.
+   The semantic text color appears twice because it varies by theme. Nothing in the script special-cased that: a listing has one entry per token and theme, and the script rendered one row per entry.
 
 7. Try a change. Edit `tokens.listing.json` and set `meta.version` to `2`, then run the script again. It should refuse the file. Put it back to `1` afterwards.
 

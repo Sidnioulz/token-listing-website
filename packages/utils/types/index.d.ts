@@ -57,12 +57,22 @@ export interface ListedToken {
   };
 }
 
+/** A group that has a description or a deprecation. Entries work like the ones of tokens. */
+export interface ListedGroup {
+  $name: string;
+  $description?: string;
+  $deprecated?: string | boolean;
+  $extensions: {
+    listing: Pick<TokenListingExtension, 'mode'>;
+  };
+}
+
 export interface TokenListingMeta {
   version: number;
   authoringTool: string;
   modes?: TokenListingModeOption[];
   platforms?: Record<string, { description?: string }>;
-  groups?: Record<string, { description?: string; deprecated?: string | boolean }>;
+  groups?: ListedGroup[];
   sourceOfTruth?: string;
 }
 
@@ -82,15 +92,23 @@ export type MergeTokenListingsInput =
 export interface MergeTokenListingsOptions {
   /** Producer name of the merged document. Required when the inputs disagree. */
   authoringTool?: string;
-  /** Mode catalog of the merged document. Defaults to merging the inputs' catalogs. */
+  /**
+   * Mode catalog of the merged document. Defaults to merging the inputs' catalogs, or else to the
+   * modes that they were built for.
+   */
   modes?: TokenListingModeOption[];
   /** Source of truth of the merged document. Required when the inputs disagree. */
   sourceOfTruth?: string;
   /**
-   * What to do when the same token (same `$name` and mode) appears in several listings with
-   * different content. Defaults to `'error'`.
+   * What to do when the same token or group (same `$name` and mode) appears in several listings
+   * with different content. Defaults to `'error'`.
    */
   onConflict?: 'error' | 'first' | 'last';
+  /**
+   * What to do when no listing was built for some combination of modes. Defaults to `'error'`. Use
+   * `'ignore'` for combinations that don't exist, e.g. when a brand has no dark theme.
+   */
+  onMissing?: 'error' | 'ignore';
 }
 
 /** The subset of a DTCG Resolver document (2025.10) read by `modesFromResolver`. */

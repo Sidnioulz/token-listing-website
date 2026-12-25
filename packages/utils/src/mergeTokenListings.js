@@ -2,6 +2,7 @@
  * @typedef {import('../types/index.d.ts').TokenListing} TokenListing
  * @typedef {import('../types/index.d.ts').TokenListingMeta} TokenListingMeta
  * @typedef {import('../types/index.d.ts').TokenListingModeOption} TokenListingModeOption
+ * @typedef {import('../types/index.d.ts').ListedGroup} ListedGroup
  * @typedef {import('../types/index.d.ts').ListedToken} ListedToken
  * @typedef {import('../types/index.d.ts').MergeTokenListingsInput} MergeTokenListingsInput
  * @typedef {import('../types/index.d.ts').MergeTokenListingsOptions} MergeTokenListingsOptions
@@ -159,25 +160,42 @@ function mergeModes(inputs, options) {
 }
 
 /**
- * Merges a map-shaped meta field (platforms or groups), requiring same-key entries to be
- * identical across listings.
+ * Lists the modes that listings and their entries are for, for listings without a catalog.
+ *
+ * @param {Array<{ listing: TokenListing, mode: Record<string, string> }>} inputs
+ * @returns {TokenListingModeOption[]}
+ */
+function listUsedModes(inputs) {
+  /** @type {Map<string, Set<string>>} */
+  const valuesByName = new Map();
+  for (const { listing, mode } of inputs) {
+    for (const used of [mode, ...[...listing.data, ...(listing.meta.groups ?? [])].map(getMode)]) {
+      for (const [name, value] of Object.entries(used)) {
+        valuesByName.set(name, (valuesByName.get(name) ?? new Set()).add(value));
+      }
+    }
+  }
+  return [...valuesByName].map(([name, values]) => ({ name, values: [...values] }));
+}
+
+/**
+ * Merges the platforms of all listings. The ones that have the same ID must be identical.
  *
  * @param {Array<{ listing: TokenListing }>} inputs
- * @param {'platforms' | 'groups'} field
- * @returns {Record<string, object>}
+ * @returns {NonNullable<TokenListingMeta['platforms']>}
  */
-function mergeMetaMap(inputs, field) {
-  /** @type {Record<string, object>} */
+function mergePlatforms(inputs) {
+  /** @type {NonNullable<TokenListingMeta['platforms']>} */
   const merged = {};
   for (const { listing } of inputs) {
-    for (const [key, entry] of Object.entries(listing.meta[field] ?? {})) {
-      if (!Object.hasOwn(merged, key)) {
-        merged[key] = entry;
-      } else if (!deepEqual(merged[key], entry)) {
+    for (const [id, platform] of Object.entries(listing.meta.platforms ?? {})) {
+      if (!Object.hasOwn(merged, id)) {
+        merged[id] = platform;
+      } else if (!deepEqual(merged[id], platform)) {
         throw mergeError(
-          `"meta.${field}.${key}" differs across listings (${JSON.stringify(
-            merged[key],
-          )} vs ${JSON.stringify(entry)}).`,
+          `"meta.platforms.${id}" differs across listings (${JSON.stringify(
+            merged[id],
+          )} vs ${JSON.stringify(platform)}).`,
         );
       }
     }
@@ -217,9 +235,10 @@ function mergeSourceOfTruth(inputs, options) {
 /**
  * Returns a copy of the entry with the passed mode, or without any if it is empty.
  *
- * @param {ListedToken} entry
+ * @template {ListedToken | ListedGroup} T
+ * @param {T} entry
  * @param {Record<string, string>} mode
- * @returns {ListedToken}
+ * @returns {T}
  */
 function withMode(entry, mode) {
   const { mode: _, ...listing } = entry.$extensions.listing;
@@ -230,6 +249,11 @@ function withMode(entry, mode) {
       listing: Object.keys(mode).length > 0 ? { ...listing, mode } : listing,
     },
   };
+}
+
+/** @param {ListedToken | ListedGroup} entry */
+function getMode(entry) {
+  return entry.$extensions.listing.mode ?? {};
 }
 
 /**
@@ -243,35 +267,79 @@ function getModeKey(mode) {
 
 /**
  * @param {Record<string, string>} mode
- * @param {string} tokenName
+ * @param {string} label
  * @param {TokenListingModeOption[]} modes
  */
-function validateMode(mode, tokenName, modes) {
+function validateMode(mode, label, modes) {
   if (modes.length === 0) return;
   for (const [name, value] of Object.entries(mode)) {
     const declared = modes.find((option) => option.name === name);
     if (!declared || !declared.values.includes(value)) {
       throw mergeError(
-        `mode ${JSON.stringify({ [name]: value })} of token "${tokenName}" is not part of the merged modes; declare it in a listing's "meta.modes" or in the "modes" option.`,
+        `mode ${JSON.stringify({ [name]: value })} of ${label} is not part of the merged modes; declare it in a listing's "meta.modes" or in the "modes" option.`,
       );
     }
   }
 }
 
 /**
- * Drops a mode from the entries of a token when it makes no difference: the token has an entry
+ * Checks that there is a listing for each combination of modes. One listing per value of each mode
+ * isn't enough: it doesn't tell which mode wins when several change a token, nor the value of
+ * aliases to tokens that vary by another mode.
+ *
+ * @param {Array<{ mode: Record<string, string> }>} inputs
+ * @param {TokenListingModeOption[]} catalog
+ * @param {'error' | 'ignore'} onMissing
+ */
+function validateCombinations(inputs, catalog, onMissing) {
+  inputs.forEach(({ mode }, index) => validateMode(mode, `inputs[${index}]`, catalog));
+  const inputModes = inputs.map(({ mode }) => mode).filter((mode) => Object.keys(mode).length > 0);
+  if (inputModes.length === 0) return;
+
+  const [first, ...others] = inputModes;
+  const names = Object.keys(first).sort();
+  const different = others.find((mode) => !deepEqual(Object.keys(mode).sort(), names));
+  if (different) {
+    throw mergeError(
+      `listings must all be built for the same modes, got ${JSON.stringify(first)} and ${JSON.stringify(different)}. Build one listing per combination of their values.`,
+    );
+  }
+  if (onMissing === 'ignore') return;
+
+  /** @type {Array<Record<string, string>>} */
+  let combinations = [{}];
+  for (const name of names) {
+    const values =
+      catalog.find((mode) => mode.name === name)?.values ??
+      new Set(inputModes.map((mode) => mode[name]));
+    combinations = [...values].flatMap((value) =>
+      combinations.map((mode) => ({ ...mode, [name]: value })),
+    );
+  }
+  const built = new Set(inputModes.map(getModeKey));
+  const missing = combinations.filter((mode) => !built.has(getModeKey(mode)));
+  if (missing.length > 0) {
+    throw mergeError(
+      `no listing was passed for ${missing.map((mode) => JSON.stringify(mode)).join(', ')}. Build one listing per combination of modes, or set "onMissing" to "ignore" for combinations that don't exist in your design system.`,
+    );
+  }
+}
+
+/**
+ * Drops a mode from the entries of a token or group when it makes no difference: there is an entry
  * for each value of the mode, and they only differ by that value.
  *
- * @param {ListedToken[]} entries All the entries of a token
+ * @template {ListedToken | ListedGroup} T
+ * @param {T[]} entries All the entries of a token or group
  * @param {string} name
  * @param {string[]} values
- * @returns {ListedToken[]}
+ * @returns {T[]}
  */
 function dropModeWithoutEffect(entries, name, values) {
-  /** @type {Map<string, ListedToken[]>} */
+  /** @type {Map<string, T[]>} */
   const entriesByOtherModes = new Map();
   for (const entry of entries) {
-    const { [name]: value, ...otherModes } = entry.$extensions.listing.mode ?? {};
+    const { [name]: value, ...otherModes } = getMode(entry);
     if (value === undefined) return entries;
     const key = getModeKey(otherModes);
     const group = entriesByOtherModes.get(key) ?? [];
@@ -289,60 +357,44 @@ function dropModeWithoutEffect(entries, name, values) {
 }
 
 /**
- * Merges several Token Listing documents into one, typically partial listings produced by one
- * build per mode value (e.g. a light build and a dark build).
+ * Checks that a single entry applies to any combination of modes.
  *
- * Pass `{ listing, mode }` wrappers to tell which modes a listing was built for. Its entries take
- * these modes, next to the ones they already have. Modes that make no difference to a token are
- * then dropped, so that tokens that are the same in all builds are listed once.
- *
- * Entries are identified by their `$name` and mode. Identical duplicate entries are deduplicated;
- * conflicting duplicates are handled per the `onConflict` option.
- *
- * @param {MergeTokenListingsInput[]} inputs
- * @param {MergeTokenListingsOptions} [options]
- * @returns {TokenListing}
+ * @param {Array<ListedToken | ListedGroup>} entries All the entries of a token or group
+ * @param {string} label
  */
-export default function mergeTokenListings(inputs, options = {}) {
-  if (!Array.isArray(inputs) || inputs.length === 0) {
-    throw mergeError('pass a non-empty array of Token Listing documents to merge.');
-  }
-  const onConflict = options.onConflict ?? 'error';
-  if (!['error', 'first', 'last'].includes(onConflict)) {
-    throw mergeError(`"onConflict" must be one of "error", "first" or "last", got "${onConflict}".`);
-  }
+function validateEntries(entries, label) {
+  entries.forEach((entry, index) => {
+    const mode = getMode(entry);
+    const other = entries
+      .slice(index + 1)
+      .map(getMode)
+      .find((otherMode) =>
+        Object.keys(mode).every((name) => (otherMode[name] ?? mode[name]) === mode[name]),
+      );
+    if (other) {
+      throw mergeError(
+        `${label} has an entry for ${JSON.stringify(mode)} and one for ${JSON.stringify(other)}, which can apply at the same time. Build the listings that have it for the same modes, with one listing per combination of their values.`,
+      );
+    }
+  });
+}
 
-  const normalized = inputs.map(normalizeInput);
-
-  /** @type {TokenListingMeta} */
-  const meta = {
-    version: TOKEN_LISTING_VERSION,
-    authoringTool: mergeAuthoringTool(normalized, options),
-  };
-  const modes = mergeModes(normalized, options);
-  if (modes.length > 0) {
-    meta.modes = modes;
-  }
-  const platforms = mergeMetaMap(normalized, 'platforms');
-  if (Object.keys(platforms).length > 0) {
-    meta.platforms = platforms;
-  }
-  const groups = mergeMetaMap(normalized, 'groups');
-  if (Object.keys(groups).length > 0) {
-    meta.groups = groups;
-  }
-  const sourceOfTruth = mergeSourceOfTruth(normalized, options);
-  if (sourceOfTruth !== undefined) {
-    meta.sourceOfTruth = sourceOfTruth;
-  }
-
-  /** @type {Map<string, Map<string, ListedToken>>} */
+/**
+ * Merges the entries of all listings, which are identified by their name and mode.
+ *
+ * @template {ListedToken | ListedGroup} T
+ * @param {Array<{ entries: T[], mode: Record<string, string> }>} inputs
+ * @param {{ kind: 'token' | 'group', modes: TokenListingModeOption[], onConflict: string }} options
+ * @returns {T[]}
+ */
+function mergeEntries(inputs, { kind, modes, onConflict }) {
+  /** @type {Map<string, Map<string, T>>} */
   const entriesByName = new Map();
-  for (const { listing, mode: inputMode } of normalized) {
-    for (const sourceEntry of listing.data) {
+  for (const { entries, mode: inputMode } of inputs) {
+    for (const sourceEntry of entries) {
       const { $name } = sourceEntry;
-      const mode = { ...inputMode, ...sourceEntry.$extensions.listing.mode };
-      validateMode(mode, $name, modes);
+      const mode = { ...inputMode, ...getMode(sourceEntry) };
+      validateMode(mode, `${kind} "${$name}"`, modes);
       const entry = withMode(sourceEntry, mode);
 
       const entriesByMode = entriesByName.get($name) ?? new Map();
@@ -354,7 +406,7 @@ export default function mergeTokenListings(inputs, options = {}) {
       } else if (!deepEqual(existing, entry)) {
         if (onConflict === 'error') {
           throw mergeError(
-            `token "${$name}"${
+            `${kind} "${$name}"${
               Object.keys(mode).length > 0 ? ` in mode ${JSON.stringify(mode)}` : ''
             } appears in several listings with different content; pass "onConflict" to pick a resolution strategy.`,
           );
@@ -367,22 +419,76 @@ export default function mergeTokenListings(inputs, options = {}) {
   }
 
   // Only modes set by this function can be without effect: the others are up to the producers.
-  /** @type {Map<string, Set<string>>} */
-  const inputModes = new Map();
-  for (const { mode } of normalized) {
-    for (const [name, value] of Object.entries(mode)) {
-      inputModes.set(name, (inputModes.get(name) ?? new Set()).add(value));
-    }
-  }
-
-  const data = [...entriesByName.values()].flatMap((entriesByMode) => {
+  const inputModes = new Set(inputs.flatMap(({ mode }) => Object.keys(mode)));
+  return [...entriesByName].flatMap(([$name, entriesByMode]) => {
     let entries = [...entriesByMode.values()];
-    for (const [name, inputValues] of inputModes) {
-      const values = modes.find((mode) => mode.name === name)?.values ?? [...inputValues];
+    for (const { name, values } of modes.filter((mode) => inputModes.has(mode.name))) {
       entries = dropModeWithoutEffect(entries, name, values);
     }
+    validateEntries(entries, `${kind} "${$name}"`);
     return entries;
   });
+}
 
+/**
+ * Merges several Token Listing documents into one, typically partial listings produced by one
+ * build per combination of modes (e.g. a light build and a dark build).
+ *
+ * Pass `{ listing, mode }` wrappers to tell which modes a listing was built for. Its entries take
+ * these modes, next to the ones they already have. Modes that make no difference to a token or
+ * group are then dropped, so that the ones that are the same in all builds are listed once.
+ *
+ * Entries are identified by their `$name` and mode. Identical duplicate entries are deduplicated;
+ * conflicting duplicates are handled per the `onConflict` option.
+ *
+ * @param {MergeTokenListingsInput[]} inputs
+ * @param {MergeTokenListingsOptions} [options]
+ * @returns {TokenListing}
+ */
+export default function mergeTokenListings(inputs, options = {}) {
+  if (!Array.isArray(inputs) || inputs.length === 0) {
+    throw mergeError('pass a non-empty array of Token Listing documents to merge.');
+  }
+  const { onConflict = 'error', onMissing = 'error' } = options;
+  if (!['error', 'first', 'last'].includes(onConflict)) {
+    throw mergeError(`"onConflict" must be one of "error", "first" or "last", got "${onConflict}".`);
+  }
+  if (!['error', 'ignore'].includes(onMissing)) {
+    throw mergeError(`"onMissing" must be "error" or "ignore", got "${onMissing}".`);
+  }
+
+  const normalized = inputs.map(normalizeInput);
+
+  /** @type {TokenListingMeta} */
+  const meta = {
+    version: TOKEN_LISTING_VERSION,
+    authoringTool: mergeAuthoringTool(normalized, options),
+  };
+  const catalog = mergeModes(normalized, options);
+  validateCombinations(normalized, catalog, onMissing);
+  const modes = catalog.length > 0 ? catalog : listUsedModes(normalized);
+  if (modes.length > 0) {
+    meta.modes = modes;
+  }
+  const platforms = mergePlatforms(normalized);
+  if (Object.keys(platforms).length > 0) {
+    meta.platforms = platforms;
+  }
+  const groups = mergeEntries(
+    normalized.map(({ listing, mode }) => ({ entries: listing.meta.groups ?? [], mode })),
+    { kind: 'group', modes, onConflict },
+  );
+  if (groups.length > 0) {
+    meta.groups = groups;
+  }
+  const sourceOfTruth = mergeSourceOfTruth(normalized, options);
+  if (sourceOfTruth !== undefined) {
+    meta.sourceOfTruth = sourceOfTruth;
+  }
+
+  const data = mergeEntries(
+    normalized.map(({ listing, mode }) => ({ entries: listing.data, mode })),
+    { kind: 'token', modes, onConflict },
+  );
   return { meta, data };
 }

@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "version": 1,
+    "authoringTool": "Style Dictionary",
+    "groups": [
+      {
+        "$name": "space",
+        "$description": "Space between elements",
+        "$extensions": {
+          "listing": {}
+        }
+      },
+      {
+        "$name": "target",
+        "$description": "Sizes for touch devices",
+        "$extensions": {
+          "listing": {}
+        }
+      }
+    ]
+  },
+  "data": [
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/space/control"
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/space/gap"
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.inset",
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/space/inset"
+          }
+        }
+      }
+    },
+    {
+      "$name": "target.min",
+      "$type": "dimension",
+      "$description": "Minimum size of what people touch",
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/target/min"
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.card.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/legacy/card/padding"
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.kept.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$deprecated": false,
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/legacy/kept/padding"
+          }
+        }
+      }
+    },
+    {
+      "$name": "radius.sm",
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/radius/sm"
+          }
+        }
+      }
+    }
+  ]
+}

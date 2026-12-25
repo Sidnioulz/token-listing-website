@@ -26,9 +26,10 @@ Merge behaviour:
 
 - `meta.version` must be `1` on every input; the output is version `1`.
 - `meta.authoringTool` must agree across inputs, or be overridden with `options.authoringTool`.
-- Entries take the modes of the input they come from, next to the ones they already have. Modes that make no difference to a token are then dropped: a token that is the same in the light and dark builds is listed once, without a mode.
-- `meta.modes` catalogs merge by mode name (values unioned, first description kept, defaults must agree), unless `options.modes` provides the catalog. When there is a catalog, it must declare the modes and values of every entry.
-- `meta.platforms` and `meta.groups` merge by key; same-key entries must be identical.
+- Entries of tokens and groups take the modes of the input they come from, next to the ones they already have. Modes that make no difference are then dropped: a token that is the same in the light and dark builds is listed once, without a mode.
+- At most one entry of a token or group applies to each combination of modes. Inputs that would break this rule throw.
+- `meta.modes` catalogs merge by mode name (values unioned, first description kept, defaults must agree), unless `options.modes` provides the catalog. When there is a catalog, it must declare the modes and values of every entry. Without any, the modes in use are listed, without defaults.
+- `meta.platforms` merges by key; same-key entries must be identical.
 - `meta.sourceOfTruth` must agree across the inputs that declare it, or be overridden with `options.sourceOfTruth`.
 - Identical duplicate entries are deduplicated. Conflicting duplicates (same `$name` and mode, different content) throw by default; pass `options.onConflict: 'first' | 'last'` to pick a resolution strategy.
 
@@ -36,7 +37,7 @@ Inputs are never mutated.
 
 ### Several modes
 
-Pass all the modes of each build when a design system varies by several, with one build per combination:
+When a design system varies by several modes, build **every combination** of their values, and pass all the modes of each build:
 
 ```js
 mergeTokenListings([
@@ -47,7 +48,9 @@ mergeTokenListings([
 ]);
 ```
 
-Each token only keeps the modes that change it: `{ theme: 'dark' }` for a color, `{ density: 'compact' }` for a gap, and both for a token that depends on both. Merge all the combinations, otherwise there is no telling which modes make no difference, and tokens keep them all.
+Each token only keeps the modes that change it: `{ theme: 'dark' }` for a color, `{ density: 'compact' }` for a gap, and both for a token that depends on both.
+
+One listing per theme and one per density aren't enough. They don't tell which mode wins when both change a token, nor the value of aliases to tokens that vary by the other mode. The function therefore throws when a combination of the values in the catalog has no listing. If some combinations don't exist in your design system, such as a brand without a dark theme, pass `onMissing: 'ignore'`.
 
 ## `modesFromResolver(resolver)`
 

@@ -11,7 +11,7 @@ A token system that supports light and dark themes, or mobile and desktop sizes,
 
 The listing does not nest the variants inside a token. It emits one entry per token per mode value, each a complete token with its own `$value`, its own platform values and its own alias chain. Its `mode` field says which values the entry is for, by mode name: `{ "theme": "dark" }`. A token that does not vary appears once with no `mode` field.
 
-This shape was chosen because it keeps every entry self-contained. A consumer that keeps the entries whose `mode.theme` is `"dark"` or absent gets a complete dark token set. A consumer that groups by `$name` gets every token with all its variants. A diff tool that compares two listings line by line sees a mode change as a change to one entry. None of these needs to know how the build layered its files.
+This shape was chosen because it keeps every entry self-contained. A consumer that picks a value for each mode, and keeps the entries whose `mode` matches, gets a complete token set. A consumer that groups by `$name` gets every token with all its variants. A diff tool that compares two listings line by line sees a mode change as a change to one entry. None of these needs to know how the build layered its files.
 
 The catalogue in `meta.modes` is what lets a tool build a switcher without scanning `data`. Each mode has a `name`, its possible `values`, an optional `description` and an optional `default`. When a listing is built from a resolver these correspond one to one with modifiers; without a resolver, the producer declares them from its own configuration.
 
@@ -20,6 +20,30 @@ The catalogue in `meta.modes` is what lets a tool build a switcher without scann
 Most tokens vary by one mode at most: colors change with the theme, spacing with the density. An entry only names the modes that change its token, so adding a density mode to a system does not add a single entry to its colors. That is also what makes an entry trustworthy: whatever it does not mention does not matter to it.
 
 Some tokens do depend on several modes, because two modifiers set them, or because they alias a token that varies by another mode. They have one entry per combination, such as `{ "theme": "dark", "density": "compact" }`. The resolver specification recommends **orthogonal** modifiers, where no two modifiers provide values for the same token, so these combinations stay rare in practice.
+
+### Finding the entry for some modes
+
+The producer resolves all conflicts between modes, so finding a token never requires to know which mode wins. Take a `space.control` token that is an alias of `space.inset` for one brand, while `space.inset` varies by density. Its entry for this brand and a compact density has the compact value of `space.inset`, although neither the files of the brand nor the ones of the density hold this value for `space.control`.
+
+Pick a value for every mode, using the default of the ones that you aren't asked for. At most one entry matches. The same function finds groups:
+
+```js
+const defaults = Object.fromEntries((listing.meta.modes ?? []).map((m) => [m.name, m.default]));
+
+function find(entries, name, modes = {}) {
+  const wanted = { ...defaults, ...modes };
+  return entries.find(
+    ({ $name, $extensions }) =>
+      $name === name &&
+      Object.entries($extensions.listing.mode ?? {}).every(([mode, value]) => wanted[mode] === value),
+  );
+}
+
+find(listing.data, "space.control", { brand: "globex", density: "compact" });
+find(listing.meta.groups ?? [], "space", { brand: "globex" });
+```
+
+When nothing matches, the token doesn't exist for these modes, or the group has nothing to say. A mode without a default needs a value: if you ignore it, tokens that vary by this mode are not found.
 
 `mode` is an object rather than a plain value like `"dark"` for the same reason resolver inputs are: values only mean something within their mode. A theme and a density can both have a `default` value.
 

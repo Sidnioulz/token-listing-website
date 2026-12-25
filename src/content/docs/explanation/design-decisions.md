@@ -15,11 +15,15 @@ Consuming tools rarely want the tree. They filter (all colors, all deprecated to
 
 The alternative was one entry per token with a map of values by mode. The listing chose repetition instead.
 
-Repetition keeps entries uniform: every entry has one `$value`, one alias chain, one set of platform values. Consumers do not need a second code path for "this token has modes". It also makes the default-mode case trivial: a token with no variation is just an entry with no `mode` field. The cost is file size, which is acceptable because listings are build artefacts rather than payloads a browser loads. See [Modes, platforms and provenance](/explanation/modes-platforms-and-provenance/) for how entries relate to modes.
+Repetition keeps entries uniform: every entry has one `$value`, one alias chain, one set of platform values. Consumers do not need a second code path for "this token has modes". It also makes the default-mode case trivial: a token with no variation is just an entry with no `mode` field. Groups in `meta.groups` follow the same rules, so that the code that finds a token also finds a group. The cost is file size, which is acceptable because listings are build artefacts rather than payloads a browser loads. See [Modes, platforms and provenance](/explanation/modes-platforms-and-provenance/) for how entries relate to modes.
 
 ## Modes are objects
 
 An entry says which modes it is for with an object of mode names and values, `{ "theme": "dark" }`, rather than with a value alone. Values are not unique across modes: many systems have several modes with a `default` value, and nothing in DTCG prevents it. Naming the mode removes the ambiguity, and lets a token that depends on several modes say so. The shape is the one of resolver inputs, so a consumer can pass it to a resolver as is.
+
+## Results, not layers
+
+When several modes change a token, the listing has one entry per combination of their values. The alternative was one entry per mode, along with the order in which modes apply. It is more compact, but it moves the work of a resolver to every consumer, and order isn't even enough: a token can be an alias of another one that varies by a different mode, in which case the right value for two modes is in neither of their entries. Producers know how to resolve all this, so they do it once for everyone.
 
 ## Built output, not an authored document
 

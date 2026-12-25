@@ -80,7 +80,7 @@ listing({
     sass: {
       description: "Sass variables (modes are not supported by the legacy app)",
       name: "@terrazzo/plugin-sass",
-      filter: ({ mode }) => Object.keys(mode).length === 0,
+      filter: ({ mode }) => (mode.theme ?? "light") === "light",
     },
     figma: {
       description: "Figma variables",
@@ -91,13 +91,13 @@ listing({
 });
 ```
 
-`mode` is an object of mode names and values, such as `{ theme: "dark" }`. It is empty for entries that are not specific to any mode, which are the only ones that the `sass` example above lists.
+`mode` is an object of mode names and values, such as `{ theme: "dark" }`. It is empty for entries that are not specific to any mode. The `sass` example above lists these entries, along with the ones of the light theme.
 
 ## Declare modes
 
-Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. The plugin finds them on its own, and lists a token once per context of the modifiers that change it. Use the `modes` option to override their descriptions. The names, values and defaults that you pass must match the resolver.
+Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. The plugin finds them on its own, and lists a token once per context of the modifiers that change it, or per combination of contexts when several do. Use the `modes` option to override their descriptions. The names, values and defaults that you pass must match the resolver.
 
-If your tokens use Terrazzo's `$extensions.mode` instead, declare the modes that their values belong to. Values that you don't declare are listed under a mode named `tzMode`.
+If your tokens use Terrazzo's `$extensions.mode` instead, declare the modes that their values belong to, along with the `default` value for which tokens use their own `$value`. Values that you don't declare are listed under a mode named `tzMode`. When a token has values for several modes, the last mode of the list wins, so use the same order as the selectors of your CSS.
 
 ```ts
 listing({
@@ -111,6 +111,7 @@ listing({
     {
       name: "device",
       values: ["mobile", "tablet", "desktop"],
+      default: "mobile",
       description: "Tokens that depend on device size",
     },
   ],
@@ -118,6 +119,8 @@ listing({
 ```
 
 A token that varies by theme has one entry per value, with `mode` set to `{ "theme": "light" }` and `{ "theme": "dark" }`. A platform's `value` is only listed for the contexts that its plugin builds, so check that the CSS plugin's `permutations` cover them.
+
+The build fails when there are more combinations of modes than the [`permutationLimit`](https://terrazzo.app/docs/reference/js-api) of your Terrazzo config, which is 1,000 by default. Raise it if you hit it: tokens that depend on several modes can only be listed with the right values if all combinations are resolved.
 
 ## Declare a source of truth
 
@@ -226,7 +229,7 @@ export default defineConfig({
       modes: [{ name: "theme", values: ["light", "dark"], default: "light" }],
       platforms: {
         css: "@terrazzo/plugin-css",
-        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => Object.keys(mode).length === 0 },
+        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => (mode.theme ?? "light") === "light" },
         figma: {
           description: "Figma variables",
           name: ({ token }) => token.id.replace(/\./g, "/"),

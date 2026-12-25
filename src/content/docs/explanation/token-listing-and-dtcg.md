@@ -30,9 +30,9 @@ DTCG source files are optimised for authoring. Several of their features are con
 
 **References inside composite values are resolved too**, but the listing only records the chain for whole-token aliases. A typography token whose `fontFamily` sub-property is a reference has that sub-property resolved in `$value` and no `aliasChain`. Tools that need sub-property provenance re-read the source through `source.$ref`.
 
-**Resolver layering is applied.** The [resolver specification](https://www.designtokens.org/tr/2025.10/resolver/) describes sets that always apply and modifiers whose contexts apply conditionally, merged in `resolutionOrder`. The listing contains the merged result for each context, not the layers.
+**Resolver layering is applied.** The [resolver specification](https://www.designtokens.org/tr/2025.10/resolver/) describes sets that always apply and modifiers whose contexts apply conditionally, merged in `resolutionOrder`. The listing contains the merged result for each combination of contexts that changes a token, not the layers. Consumers never have to apply `resolutionOrder`.
 
-Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a map from group path to its `$description` and `$deprecated`, emitted only for groups that declare either. It exists to rebuild the structure of groups, such as the sections of a documentation page, so each group only has what it declares itself.
+Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a flat list of the groups that have a `$description` or are `$deprecated`. It exists to rebuild the structure of groups, such as the sections of a documentation page. Resolver contexts can change groups as they change tokens, for example to deprecate a group for a single brand, so groups are listed per combination of modes in the same way.
 
 ## What is added
 

@@ -21,15 +21,42 @@ If you are considering writing one, these are the requirements the [specificatio
 | --- | --- |
 | `$name`, `$type`, `$description`, `$deprecated` | The DTCG properties on each token in `allTokens`. |
 | `$value` | The resolved value after reference resolution. |
-| `platforms.<id>.name` | The `name` transform output of each configured platform, so the listing must run after, or read from, the other platforms. |
-| `platforms.<id>.value` | Each platform's transformed value. |
+| `platforms.<id>.name` | The `name` transform output of each configured platform, with the prefix its format adds (`--`, `$`), so the listing must run after, or read from, the other platforms. |
+| `platforms.<id>.value` | The value each platform writes to its files, which keeps references when `outputReferences` is set. |
 | `aliasChain` | The chain of `original.$value` references, walked with `usesReferences` and `getReferences`. |
 | `previewValue` | A CSS value; the `css` transform group output is a reasonable default. |
-| `mode` and `meta.modes` | Style Dictionary has no native mode concept. A resolver-based build, or one build per theme, would need to be merged. |
+| `mode` and `meta.modes` | Style Dictionary has no native mode concept. Build a listing for each combination of modes, and [merge them](#merge-listings-of-several-modes). |
 | `source.$ref` | `filePath` plus the token's `path` converted to a JSON Pointer. |
-| `meta.groups` | Group-level `$description` and `$deprecated`, which Style Dictionary drops when flattening. |
+| `meta.groups` | Group-level `$description` and `$deprecated`, which Style Dictionary drops when flattening. Both can differ between builds, in the same way as tokens. |
 
 The hardest parts are modes and cross-platform names, because Style Dictionary builds each platform independently. A working design will likely need a custom action or a post-build step that reads the outputs of every platform.
+
+## Merge listings of several modes
+
+Tools that don't support [DTCG resolvers](https://www.designtokens.org/tr/2025.10/resolver/), such as Style Dictionary, build a single value per token. The `mergeTokenListings` function of `@token-listing/utils` turns the listings of several builds into one:
+
+```js
+import { mergeTokenListings } from "@token-listing/utils";
+
+const listing = mergeTokenListings(
+  [
+    { listing: acmeComfortable, mode: { brand: "acme", density: "comfortable" } },
+    { listing: globexComfortable, mode: { brand: "globex", density: "comfortable" } },
+    { listing: acmeCompact, mode: { brand: "acme", density: "compact" } },
+    { listing: globexCompact, mode: { brand: "globex", density: "compact" } },
+  ],
+  {
+    modes: [
+      { name: "brand", values: ["acme", "globex"], default: "acme" },
+      { name: "density", values: ["comfortable", "compact"], default: "comfortable" },
+    ],
+  },
+);
+```
+
+Build **every combination** of modes, not every mode on its own. One listing per brand and one per density don't tell which mode wins when both change a token, nor the value of aliases to tokens that vary by the other mode. The function throws when a combination is missing. If some don't exist in your design system, such as a brand without a dark theme, set `onMissing: "ignore"`.
+
+In each build, list token files in the same order as in the builds that you ship, as the last file wins. Modes that make no difference to a token or group are dropped from its entries, so the merged listing is the same as the one that Terrazzo builds from a resolver.
 
 ## In the meantime
 

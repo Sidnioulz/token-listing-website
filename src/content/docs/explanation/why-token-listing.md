@@ -30,7 +30,7 @@ Token Listing moves that work to the one place that already has the answers: the
 
 - the DTCG fields as authored (`$name`, `$type`, `$description`, `$value`, `$deprecated`), with the value resolved;
 - the token's name, and optionally its built value, on every platform the build covers;
-- which mode the entry belongs to, with the catalogue of modes in `meta`;
+- which modes the entry is specific to, with the catalogue of modes in `meta`;
 - a CSS `previewValue` for rendering;
 - the alias chain the value came through;
 - a pointer back to the source file and the resolver entry that introduced the token;

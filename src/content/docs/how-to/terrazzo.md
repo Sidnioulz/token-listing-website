@@ -40,7 +40,7 @@ A platform is any place your tokens exist: a CSS bundle, a Sass file, a Figma li
 
 ### Reuse a Terrazzo plugin's naming
 
-Pass the plugin's format name as `name`. The listing plugin asks that plugin for each token's identifier, so the names in the listing are exactly the ones in the built file.
+Pass the plugin's format name as `name`. The listing plugin asks that plugin for each token's identifier and value, so both are exactly the ones in the built file. A CSS alias is listed as `var(--color-brand-500)`, for instance.
 
 ```ts
 listing({
@@ -57,7 +57,7 @@ Tokens the plugin did not build are left out of that platform. For instance, the
 
 ### Name tokens on a platform without a plugin
 
-Pass a function instead. It receives the token, the current mode, the whole token set and a logger, and returns the name or `undefined` to exclude the token.
+Pass a function instead. It receives the token, the modes of the current entry, the whole token set and a logger, and returns the name or `undefined` to exclude the token.
 
 ```ts
 listing({
@@ -80,7 +80,7 @@ listing({
     sass: {
       description: "Sass variables (modes are not supported by the legacy app)",
       name: "@terrazzo/plugin-sass",
-      filter: ({ mode }) => mode === ".",
+      filter: ({ mode }) => (mode.theme ?? "light") === "light",
     },
     figma: {
       description: "Figma variables",
@@ -91,11 +91,13 @@ listing({
 });
 ```
 
-`"."` is the default mode. The `sass` example above lists only the mode-less value of each token.
+`mode` is an object of mode names and values, such as `{ theme: "dark" }`. It is empty for entries that are not specific to any mode. The `sass` example above lists these entries, along with the ones of the light theme.
 
 ## Declare modes
 
-Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. Declare them so consumers can build mode selectors from `meta.modes`.
+Modes are the variation axes of your token system: theme, density, device class. When your tokens come from a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), each modifier is a mode and its contexts are the values. The plugin finds them on its own, and lists a token once per context of the modifiers that change it, or per combination of contexts when several do. Use the `modes` option to override their descriptions. The names, values and defaults that you pass must match the resolver.
+
+If your tokens use Terrazzo's `$extensions.mode` instead, declare the modes that their values belong to, along with the `default` value for which tokens use their own `$value`. Values that you don't declare are listed under a mode named `tzMode`. When a token has values for several modes, the last mode of the list wins, so use the same order as the selectors of your CSS.
 
 ```ts
 listing({
@@ -109,13 +111,16 @@ listing({
     {
       name: "device",
       values: ["mobile", "tablet", "desktop"],
+      default: "mobile",
       description: "Tokens that depend on device size",
     },
   ],
 });
 ```
 
-Use the same names and values as your resolver's modifiers and contexts. A token that varies across a mode produces one entry per value, each tagged with `mode`.
+A token that varies by theme has one entry per value, with `mode` set to `{ "theme": "light" }` and `{ "theme": "dark" }`. A platform's `value` is only listed for the contexts that its plugin builds, so check that the CSS plugin's `permutations` cover them.
+
+The build fails when there are more combinations of modes than the [`permutationLimit`](https://terrazzo.app/docs/reference/js-api) of your Terrazzo config, which is 1,000 by default. Raise it if you hit it: tokens that depend on several modes can only be listed with the right values if all combinations are resolved.
 
 ## Declare a source of truth
 
@@ -185,15 +190,9 @@ listing({
 });
 ```
 
-## Control source paths
+## Source paths
 
-`source.$ref` is a path to the token's source file plus a JSON Pointer to the token inside it. Paths are relative to the resolver document when you build from a resolver, otherwise relative to the working directory. Set `resourceRoot` when your CI checks out the repository somewhere other than where the listing is consumed.
-
-```ts
-listing({
-  resourceRoot: "./packages/tokens/src/",
-});
-```
+`source.$ref` is a path to the token's source file plus a JSON Pointer to the token inside it. Paths are relative to the resolver document when you build from a resolver, otherwise relative to the working directory. There is nothing to configure.
 
 ## Verify the output
 
@@ -230,7 +229,7 @@ export default defineConfig({
       modes: [{ name: "theme", values: ["light", "dark"], default: "light" }],
       platforms: {
         css: "@terrazzo/plugin-css",
-        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => mode === "." },
+        sass: { name: "@terrazzo/plugin-sass", filter: ({ mode }) => (mode.theme ?? "light") === "light" },
         figma: {
           description: "Figma variables",
           name: ({ token }) => token.id.replace(/\./g, "/"),

@@ -1,0 +1,704 @@
+{
+  "meta": {
+    "version": 1,
+    "authoringTool": "Terrazzo",
+    "modes": [
+      {
+        "name": "brand",
+        "values": [
+          "acme",
+          "globex"
+        ],
+        "default": "acme"
+      },
+      {
+        "name": "density",
+        "values": [
+          "comfortable",
+          "compact"
+        ],
+        "default": "comfortable"
+      }
+    ],
+    "groups": [
+      {
+        "$name": "space",
+        "$description": "Space between elements",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "acme",
+              "density": "comfortable"
+            }
+          }
+        }
+      },
+      {
+        "$name": "space",
+        "$description": "Space between elements, at Globex",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "globex",
+              "density": "comfortable"
+            }
+          }
+        }
+      },
+      {
+        "$name": "space",
+        "$description": "Space between elements, in dense layouts",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "acme",
+              "density": "compact"
+            }
+          }
+        }
+      },
+      {
+        "$name": "space",
+        "$description": "Space between elements, in dense layouts",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "globex",
+              "density": "compact"
+            }
+          }
+        }
+      },
+      {
+        "$name": "target",
+        "$description": "Sizes for touch devices",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "density": "comfortable"
+            }
+          }
+        }
+      },
+      {
+        "$name": "target",
+        "$description": "Sizes for mouse devices",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "density": "compact"
+            }
+          }
+        }
+      },
+      {
+        "$name": "legacy",
+        "$deprecated": "Use space instead",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "globex"
+            }
+          }
+        }
+      },
+      {
+        "$name": "legacy.card",
+        "$deprecated": "Use space instead",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "globex"
+            }
+          }
+        }
+      },
+      {
+        "$name": "promo",
+        "$description": "Only for promotions at Globex",
+        "$extensions": {
+          "listing": {
+            "mode": {
+              "brand": "globex"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "data": [
+    {
+      "$name": "legacy.card.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "20px",
+          "mode": {
+            "brand": "acme"
+          },
+          "source": {
+            "$ref": "base.json#/legacy/card/padding",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 19,
+                "column": 26,
+                "offset": 545
+              },
+              "end": {
+                "line": 19,
+                "column": 69,
+                "offset": 588
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.card.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$deprecated": "Use space instead",
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "20px",
+          "mode": {
+            "brand": "globex"
+          },
+          "source": {
+            "$ref": "base.json#/legacy/card/padding",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 19,
+                "column": 26,
+                "offset": 545
+              },
+              "end": {
+                "line": 19,
+                "column": 69,
+                "offset": 588
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.kept.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$deprecated": false,
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "24px",
+          "source": {
+            "$ref": "base.json#/legacy/kept/padding",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 22,
+                "column": 18,
+                "offset": 651
+              },
+              "end": {
+                "line": 22,
+                "column": 61,
+                "offset": 694
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "radius.sm",
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "2px",
+          "source": {
+            "$ref": "base.json#/radius/sm",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 27,
+                "column": 11,
+                "offset": 756
+              },
+              "end": {
+                "line": 27,
+                "column": 53,
+                "offset": 798
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "10px",
+          "mode": {
+            "brand": "acme",
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "base.json#/space/control",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 5,
+                "column": 16,
+                "offset": 102
+              },
+              "end": {
+                "line": 5,
+                "column": 59,
+                "offset": 145
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "aliasChain": [
+            "space.inset"
+          ],
+          "previewValue": "16px",
+          "mode": {
+            "brand": "globex",
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "brand/globex.json#/space/control",
+            "via": "#/modifiers/brand/contexts/globex",
+            "loc": {
+              "start": {
+                "line": 4,
+                "column": 16,
+                "offset": 87
+              },
+              "end": {
+                "line": 4,
+                "column": 45,
+                "offset": 116
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "10px",
+          "mode": {
+            "brand": "acme",
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "base.json#/space/control",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 5,
+                "column": 16,
+                "offset": 102
+              },
+              "end": {
+                "line": 5,
+                "column": 59,
+                "offset": 145
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "aliasChain": [
+            "space.inset"
+          ],
+          "previewValue": "6px",
+          "mode": {
+            "brand": "globex",
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "brand/globex.json#/space/control",
+            "via": "#/modifiers/brand/contexts/globex",
+            "loc": {
+              "start": {
+                "line": 4,
+                "column": 16,
+                "offset": 87
+              },
+              "end": {
+                "line": 4,
+                "column": 45,
+                "offset": 116
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "8px",
+          "mode": {
+            "brand": "acme",
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "base.json#/space/gap",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 6,
+                "column": 12,
+                "offset": 158
+              },
+              "end": {
+                "line": 6,
+                "column": 54,
+                "offset": 200
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "12px",
+          "mode": {
+            "brand": "globex",
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "brand/globex.json#/space/gap",
+            "via": "#/modifiers/brand/contexts/globex",
+            "loc": {
+              "start": {
+                "line": 5,
+                "column": 12,
+                "offset": 129
+              },
+              "end": {
+                "line": 5,
+                "column": 55,
+                "offset": 172
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "4px",
+          "mode": {
+            "brand": "acme",
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "density/compact.json#/space/gap",
+            "via": "#/modifiers/density/contexts/compact",
+            "loc": {
+              "start": {
+                "line": 4,
+                "column": 12,
+                "offset": 90
+              },
+              "end": {
+                "line": 4,
+                "column": 54,
+                "offset": 132
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "4px",
+          "mode": {
+            "brand": "globex",
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "density/compact.json#/space/gap",
+            "via": "#/modifiers/density/contexts/compact",
+            "loc": {
+              "start": {
+                "line": 4,
+                "column": 12,
+                "offset": 90
+              },
+              "end": {
+                "line": 4,
+                "column": 54,
+                "offset": 132
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.inset",
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "16px",
+          "mode": {
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "base.json#/space/inset",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 7,
+                "column": 14,
+                "offset": 215
+              },
+              "end": {
+                "line": 7,
+                "column": 57,
+                "offset": 258
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.inset",
+      "$type": "dimension",
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "6px",
+          "mode": {
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "density/compact.json#/space/inset",
+            "via": "#/modifiers/density/contexts/compact",
+            "loc": {
+              "start": {
+                "line": 5,
+                "column": 14,
+                "offset": 147
+              },
+              "end": {
+                "line": 5,
+                "column": 56,
+                "offset": 189
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "target.min",
+      "$type": "dimension",
+      "$description": "Minimum size of what people touch",
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "44px",
+          "mode": {
+            "density": "comfortable"
+          },
+          "source": {
+            "$ref": "base.json#/target/min",
+            "via": "#/sets/base",
+            "loc": {
+              "start": {
+                "line": 12,
+                "column": 12,
+                "offset": 362
+              },
+              "end": {
+                "line": 15,
+                "column": 6,
+                "offset": 474
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "target.min",
+      "$type": "dimension",
+      "$description": "Minimum size of what people click",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "24px",
+          "mode": {
+            "density": "compact"
+          },
+          "source": {
+            "$ref": "density/compact.json#/target/min",
+            "via": "#/modifiers/density/contexts/compact",
+            "loc": {
+              "start": {
+                "line": 9,
+                "column": 12,
+                "offset": 267
+              },
+              "end": {
+                "line": 12,
+                "column": 6,
+                "offset": 379
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$name": "promo.banner",
+      "$type": "dimension",
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "previewValue": "64px",
+          "mode": {
+            "brand": "globex"
+          },
+          "source": {
+            "$ref": "brand/globex.json#/promo/banner",
+            "via": "#/modifiers/brand/contexts/globex",
+            "loc": {
+              "start": {
+                "line": 11,
+                "column": 15,
+                "offset": 336
+              },
+              "end": {
+                "line": 11,
+                "column": 58,
+                "offset": 379
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

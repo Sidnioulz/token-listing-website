@@ -33,7 +33,8 @@ export interface TokenListingExtension {
   aliasChain?: string[];
   previewValue?: string;
   subtype?: TokenListingSubtype;
-  mode?: string;
+  /** Value of each mode that the entry is specific to, by mode name, e.g. `{ theme: 'dark' }`. */
+  mode?: Record<string, string>;
   sourceOfTruth?: string;
   source?: {
     $ref: string;
@@ -56,12 +57,22 @@ export interface ListedToken {
   };
 }
 
+/** A group that has a description or a deprecation. Entries work like the ones of tokens. */
+export interface ListedGroup {
+  $name: string;
+  $description?: string;
+  $deprecated?: string | boolean;
+  $extensions: {
+    listing: Pick<TokenListingExtension, 'mode'>;
+  };
+}
+
 export interface TokenListingMeta {
   version: number;
   authoringTool: string;
   modes?: TokenListingModeOption[];
   platforms?: Record<string, { description?: string }>;
-  groups?: Record<string, { description?: string; deprecated?: string | boolean }>;
+  groups?: ListedGroup[];
   sourceOfTruth?: string;
 }
 
@@ -71,23 +82,33 @@ export interface TokenListing {
 }
 
 /**
- * A listing to merge, optionally wrapped to label the mode its entries belong to. The mode
- * only applies to entries that do not already carry one.
+ * A listing to merge, optionally wrapped to tell which modes it was built for, by mode name. Its
+ * entries take these modes, except the ones they already have a value for.
  */
-export type MergeTokenListingsInput = TokenListing | { listing: TokenListing; mode?: string };
+export type MergeTokenListingsInput =
+  | TokenListing
+  | { listing: TokenListing; mode?: Record<string, string> };
 
 export interface MergeTokenListingsOptions {
   /** Producer name of the merged document. Required when the inputs disagree. */
   authoringTool?: string;
-  /** Mode catalog of the merged document. Defaults to merging the inputs' catalogs. */
+  /**
+   * Mode catalog of the merged document. Defaults to merging the inputs' catalogs, or else to the
+   * modes that they were built for.
+   */
   modes?: TokenListingModeOption[];
   /** Source of truth of the merged document. Required when the inputs disagree. */
   sourceOfTruth?: string;
   /**
-   * What to do when the same token (same `$name` and mode) appears in several listings with
-   * different content. Defaults to `'error'`.
+   * What to do when the same token or group (same `$name` and mode) appears in several listings
+   * with different content. Defaults to `'error'`.
    */
   onConflict?: 'error' | 'first' | 'last';
+  /**
+   * What to do when no listing was built for some combination of modes. Defaults to `'error'`. Use
+   * `'ignore'` for combinations that don't exist, e.g. when a brand has no dark theme.
+   */
+  onMissing?: 'error' | 'ignore';
 }
 
 /** The subset of a DTCG Resolver document (2025.10) read by `modesFromResolver`. */

@@ -11,11 +11,19 @@ DTCG sources are trees of groups. The listing is a flat array of entries keyed b
 
 Consuming tools rarely want the tree. They filter (all colors, all deprecated tokens, everything in `space.*`), they index (by name, by CSS variable), they diff (this entry changed), and they iterate. Each of those is a one-liner over an array and a recursive walk over a tree. The dotted path preserves the hierarchy for tools that want to display it, and DTCG's own naming rules guarantee the path is unambiguous. Group-level metadata that a flat shape would lose is kept in `meta.groups`.
 
-## One entry per token per mode
+## One entry per token per mode value
 
 The alternative was one entry per token with a map of values by mode. The listing chose repetition instead.
 
-Repetition keeps entries uniform: every entry has one `$value`, one alias chain, one set of platform values. Consumers do not need a second code path for "this token has modes". It also makes the default-mode case trivial: a token with no variation is just an entry with no `mode` field. The cost is file size, which is acceptable because listings are build artefacts rather than payloads a browser loads. See [Modes, platforms and provenance](/explanation/modes-platforms-and-provenance/) for what the single `mode` string does and does not model.
+Repetition keeps entries uniform: every entry has one `$value`, one alias chain, one set of platform values. Consumers do not need a second code path for "this token has modes". It also makes the default-mode case trivial: a token with no variation is just an entry with no `mode` field. Groups in `meta.groups` follow the same rules, so that the code that finds a token also finds a group. The cost is file size, which is acceptable because listings are build artefacts rather than payloads a browser loads. See [Modes, platforms and provenance](/explanation/modes-platforms-and-provenance/) for how entries relate to modes.
+
+## Modes are objects
+
+An entry says which modes it is for with an object of mode names and values, `{ "theme": "dark" }`, rather than with a value alone. Values are not unique across modes: many systems have several modes with a `default` value, and nothing in DTCG prevents it. Naming the mode removes the ambiguity, and lets a token that depends on several modes say so. The shape is the one of resolver inputs, so a consumer can pass it to a resolver as is.
+
+## Results, not layers
+
+When several modes change a token, the listing has one entry per combination of their values. The alternative was one entry per mode, along with the order in which modes apply. It is more compact, but it moves the work of a resolver to every consumer, and order isn't even enough: a token can be an alias of another one that varies by a different mode, in which case the right value for two modes is in neither of their entries. Producers know how to resolve all this, so they do it once for everyone.
 
 ## Built output, not an authored document
 
@@ -55,4 +63,3 @@ Some things were considered and left out on purpose.
 - **Being a runtime format.** The listing describes a build; it is not the file an application loads to theme itself. Applications load the built CSS, Swift or JavaScript.
 - **Prescribing rendering.** `subtype` and `previewValue` inform tools; they do not instruct them.
 - **Sub-property alias fidelity.** Alias chains cover whole-token aliases. Tools that need to know that a typography token's `fontFamily` came from `{font.serif}` re-read the source via `source.$ref`.
-- **Multi-axis mode tuples.** v1 tags an entry with one mode value and relies on orthogonal modifiers, as the resolver specification recommends.

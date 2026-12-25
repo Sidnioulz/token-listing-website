@@ -73,12 +73,28 @@ A multi-platform, multi-mode listing with aliases, group descriptions, modifier-
       "css":   { "description": "Tokens built as CSS variables for the developers" },
       "figma": { "description": "Figma variables curated by the design system team" }
     },
-    "groups": {
-      "color":            { "description": "All color tokens" },
-      "color.brand":      { "description": "Brand-defined palette" },
-      "typography.body":  { "description": "Body text styles" },
-      "color.legacy":     { "deprecated": "use color.modern instead" }
-    },
+    "groups": [
+      {
+        "$name": "color",
+        "$description": "All color tokens",
+        "$extensions": { "listing": {} }
+      },
+      {
+        "$name": "color.brand",
+        "$description": "Brand-defined palette",
+        "$extensions": { "listing": {} }
+      },
+      {
+        "$name": "typography.body",
+        "$description": "Body text styles",
+        "$extensions": { "listing": {} }
+      },
+      {
+        "$name": "color.legacy",
+        "$deprecated": "use color.modern instead",
+        "$extensions": { "listing": {} }
+      }
+    ],
     "sourceOfTruth": "figma"
   },
   "data": [
@@ -120,9 +136,9 @@ A multi-platform, multi-mode listing with aliases, group descriptions, modifier-
       "$extensions": {
         "listing": {
           "platforms": {
-            "css":   { "name": "--color-semantic-fg", "value": "#a83232" }
+            "css": { "name": "--color-semantic-fg", "value": "var(--color-brand-500)" }
           },
-          "mode": "light",
+          "mode": { "theme": "light" },
           "subtype": "fgColor",
           "aliasChain": ["color.brand.500"],
           "previewValue": "#a83232",
@@ -148,9 +164,9 @@ A multi-platform, multi-mode listing with aliases, group descriptions, modifier-
       "$extensions": {
         "listing": {
           "platforms": {
-            "css":   { "name": "--color-semantic-fg", "value": "#ffffff" }
+            "css": { "name": "--color-semantic-fg", "value": "var(--color-white)" }
           },
-          "mode": "dark",
+          "mode": { "theme": "dark" },
           "subtype": "fgColor",
           "aliasChain": ["color.white"],
           "sourceOfTruth": "css",
@@ -201,8 +217,9 @@ A multi-platform, multi-mode listing with aliases, group descriptions, modifier-
 ```
 
 Notes:
-- The semantic FG token appears twice — once per mode (`light` and `dark`). The `dark` entry overrides the global `sourceOfTruth: "figma"` to declare that the dark variant is dev-curated.
+- The semantic FG token appears twice, once per value of the `theme` mode. The other tokens don't vary by theme, so they appear once, without a `mode`. The `dark` entry overrides the global `sourceOfTruth: "figma"` to declare that the dark variant is dev-curated.
 - The CSS plugin contributed both `name` and `value` for tokens it built.
+- The CSS build preserves references, so the `value` of aliased tokens is a `var()`. Their `previewValue` is always resolved.
 - `aliasChain` is per-mode: the light entry aliases `color.brand.500`; the dark entry aliases `color.white`.
 - `meta.groups` describes color, color.brand, typography.body, and color.legacy. Tools can render group headers, mark whole sections deprecated, or surface descriptions in documentation UIs.
 - `via` distinguishes set membership (`#/sets/brand`) from modifier-context membership (`#/modifiers/theme/contexts/light`). Consumers can detect modifier tokens by checking for `/modifiers/` in the `via` path.

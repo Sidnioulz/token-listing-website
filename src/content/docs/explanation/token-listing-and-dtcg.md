@@ -24,13 +24,15 @@ DTCG source files are optimised for authoring. Several of their features are con
 
 **Type inheritance is applied.** In a source file a token may omit `$type` and inherit it from a parent group or from the token it aliases. Every listing entry carries an explicit `$type`.
 
+**Deprecation inheritance is applied.** Deprecating a group deprecates everything inside it, except what sets `$deprecated` to `false`. Every listing entry carries the resulting `$deprecated`, so finding deprecated tokens never requires a look at their groups. Descriptions are not inherited in DTCG, nor in the listing.
+
 **Aliases are resolved.** A source value of `"{color.brand.500}"` becomes the target's value, and the path the resolution followed is recorded in `aliasChain`, ordered from the immediate target to the leaf. Group extension with `$extends` is likewise applied before listing.
 
 **References inside composite values are resolved too**, but the listing only records the chain for whole-token aliases. A typography token whose `fontFamily` sub-property is a reference has that sub-property resolved in `$value` and no `aliasChain`. Tools that need sub-property provenance re-read the source through `source.$ref`.
 
-**Resolver layering is applied.** The [resolver specification](https://www.designtokens.org/tr/2025.10/resolver/) describes sets that always apply and modifiers whose contexts apply conditionally, merged in `resolutionOrder`. The listing contains the merged result for each context, not the layers.
+**Resolver layering is applied.** The [resolver specification](https://www.designtokens.org/tr/2025.10/resolver/) describes sets that always apply and modifiers whose contexts apply conditionally, merged in `resolutionOrder`. The listing contains the merged result for each combination of contexts that changes a token, not the layers. Consumers never have to apply `resolutionOrder`.
 
-Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a map from group path to its `$description` and `$deprecated`, emitted only for groups that carry either.
+Group-level metadata that would be lost by flattening is preserved separately in `meta.groups`: a flat list of the groups that have a `$description` or are `$deprecated`. It exists to rebuild the structure of groups, such as the sections of a documentation page. Resolver contexts can change groups as they change tokens, for example to deprecate a group for a single brand, so groups are listed per combination of modes in the same way.
 
 ## What is added
 
@@ -39,7 +41,7 @@ Everything Token Listing adds lives under `$extensions.listing` on each entry, o
 | Addition | Where | What it carries |
 | --- | --- | --- |
 | Platform names and values | `listing.platforms` | The token's identifier, and optionally its built value and deprecation, on each platform. |
-| Mode | `listing.mode`, `meta.modes` | Which resolver context an entry belongs to, and the catalogue of modes. |
+| Mode | `listing.mode`, `meta.modes` | Which resolver contexts an entry is specific to, and the catalogue of modes. |
 | Preview | `listing.previewValue` | A CSS expression to render the token with. |
 | Subtype | `listing.subtype` | A finer-grained hint than `$type`, from a closed list. |
 | Provenance | `listing.source` | Where the token was authored, and which resolver entry brought it in. |
@@ -55,7 +57,7 @@ DTCG recommends reverse domain notation for extension keys so that vendors do no
 
 A few areas are underspecified in DTCG for a build output, and the listing takes a position:
 
-- **One entry per token per mode.** DTCG has no notion of a token's value "in a mode"; the resolver produces a whole token set per input. The listing enumerates that set per context and tags each entry, so consumers never run the resolver.
+- **One entry per token per mode.** DTCG has no notion of a token's value "in a mode"; the resolver produces a whole token set per input. The listing enumerates the contexts that change each token and tags its entries with them, so consumers never run the resolver.
 - **Existence on a platform is explicit.** DTCG cannot say which tokens a given output includes. In the listing, the presence of a `platforms` entry means the token exists there; absence means it does not.
 - **Previews are CSS.** DTCG values are platform-neutral by design. The listing chooses CSS as the preview language because it is the most widely available rendering engine for documentation, and because a consumer that has no CSS engine can ignore the field.
 

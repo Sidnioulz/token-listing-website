@@ -147,10 +147,11 @@ This tutorial shows the Token Listing v1 output. At the time of writing, the pub
    - `$name` is the dotted path of the token. `$type` was inherited from the group and is now explicit.
    - `$value` is resolved. The alias `{color.brand.500}` is gone, but `aliasChain` remembers it.
    - `platforms.css.name` is the exact CSS variable the CSS plugin emitted. A documentation site can print it without knowing Terrazzo's naming rules.
-   - `previewValue` is a plain CSS color, ready to drop into a swatch.
+   - `platforms.css.value` is the value as it was built. The CSS plugin preserves aliases, so this one is a `var()`.
+   - `previewValue` is a plain CSS color, ready to drop into a swatch. References are always resolved here.
    - `source.$ref` points back at the token's location in your source file, down to the line.
 
-   The listing also has a `meta` object at the top. For now it only records the format version, the tool that produced it, and the one platform you configured.
+   The listing also has a `meta` object at the top. For now it records the format version, the tool that produced it, the one platform you configured, and the descriptions of your token groups.
 
 </Steps>
 
@@ -260,15 +261,20 @@ Real token systems vary by theme, device, or brand. The DTCG resolver format des
    {
      "$name": "color.text.primary",
      "$type": "color",
+     "$description": "Default text color.",
      "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff", "alpha": 1 },
      "$extensions": {
        "listing": {
          "platforms": { "css": { "name": "--color-text-primary", "value": "rgb(100% 100% 100%)" } },
-         "mode": "dark",
-         "previewValue": "#ffffff",
+         "mode": { "theme": "dark" },
+         "previewValue": "#fff",
          "source": {
            "$ref": "theme/dark.tokens.json#/color/text/primary",
-           "via": "#/modifiers/theme/contexts/dark"
+           "via": "#/modifiers/theme/contexts/dark",
+           "loc": {
+             "start": { "line": 6, "column": 26, "offset": 233 },
+             "end": { "line": 6, "column": 107, "offset": 314 }
+           }
          }
        }
      }
@@ -277,7 +283,7 @@ Real token systems vary by theme, device, or brand. The DTCG resolver format des
 
    Three things changed compared to Part 1:
 
-   - `mode` says which context this entry belongs to. The light entry says `"light"`.
+   - `mode` says which theme this entry is for. The light entry says `{ "theme": "light" }`.
    - The dark entry has no `aliasChain`, because in dark mode the token is a plain value rather than an alias.
    - `source.via` records that the resolver's `dark` context introduced this value, and `$ref` is now relative to the resolver document.
 

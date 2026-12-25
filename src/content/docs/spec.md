@@ -38,17 +38,17 @@ Both `meta` and `data` MUST be present. `data` MAY be an empty array. Producers 
 ### `meta.modes`
 
 - **Type:** array of `ModeOption` objects (see below).
-- **Required:** no. Omitted when no tokens have modes.
+- **Required:** when an entry has a [`mode`](#mode). Omitted otherwise.
 - **Semantics:** catalog of the modes available in the listing.
 
 Each `ModeOption` object has:
 
 | Field         | Type     | Required | Semantics                                                                       |
 |---------------|----------|----------|---------------------------------------------------------------------------------|
-| `name`        | string   | yes      | The mode's identifier. Matches the per-token `mode` field.                      |
-| `values`      | string[] | yes      | Possible values for the mode.                                                   |
+| `name` | string | yes | The mode's identifier. Unique in the catalog. Entries use it as a key of their `mode` object. |
+| `values` | string[] | yes | Possible values for the mode. Several modes MAY share a value. |
 | `description` | string   | no       | Human-readable description.                                                     |
-| `default`     | string   | no       | Default value. MUST be in `values` when present.                                |
+| `default`     | string   | no       | Value to use when none is asked for. MUST be in `values` when present.          |
 
 ### `meta.platforms`
 
@@ -60,18 +60,20 @@ Each entry has the shape `{ description?: string }`. Producers MAY add additiona
 
 ### `meta.groups`
 
-- **Type:** map keyed by group ID (DTCG dot-separated path).
-- **Required:** no. Omitted when no group has description or deprecation.
-- **Semantics:** group-level metadata extracted from DTCG groups during the build.
+- **Type:** array of `ListedGroup` objects (see below).
+- **Required:** no. Omitted when no group has a description or a deprecation.
+- **Semantics:** descriptions and deprecations of DTCG groups, for tools that rebuild the structure of groups, e.g. as sections of a documentation page. It isn't needed to read tokens, as entries in [`data`](#data) already include what they inherit from their groups.
 
-Each entry has:
+Entries work like the ones of tokens in `data`, with these fields:
 
-| Field         | Type                | Required | Semantics                                                                |
-|---------------|---------------------|----------|--------------------------------------------------------------------------|
-| `description` | string              | no       | Group-level description, may be cascaded from a parent group.             |
-| `deprecated`  | string \| boolean   | no       | Group-level deprecation marker. `false` SHOULD NOT be emitted.            |
+| Field          | Type              | Required | Semantics                                                                                                     |
+|----------------|-------------------|----------|---------------------------------------------------------------------------------------------------------------|
+| `$name`        | string            | yes      | The group's ID (DTCG dot-separated path).                                                                     |
+| `$description` | string            | no       | DTCG description. Descriptions are not inherited.                                                             |
+| `$deprecated`  | string \| boolean | no       | DTCG deprecation marker. If the group doesn't declare one, it is inherited from its closest parent that does. |
+| `$extensions`  | object            | yes      | MUST include the `listing` key, whose only field is an optional [`mode`](#mode).                              |
 
-Only groups carrying at least one of these fields are emitted.
+Producers SHALL emit every group that has a description or is deprecated, including groups that only contain other groups. When modes change a group, it has one entry for each combination of modes in which it has a description or is deprecated.
 
 ### `meta.sourceOfTruth`
 
@@ -81,7 +83,7 @@ Only groups carrying at least one of these fields are emitted.
 
 ## §2 — `data`
 
-`data` is an array of `ListedToken` objects. Each entry represents one token in one mode. Tokens with multiple modes SHALL produce multiple entries.
+`data` is an array of `ListedToken` objects. Each entry represents one token, either in general or for specific mode values. Tokens that vary by mode SHALL produce one entry per combination of values of the modes that change them. See [`mode`](#mode).
 
 ### Top-level fields
 
@@ -92,8 +94,8 @@ These pass through from the source DTCG token. They preserve DTCG semantics.
 | `$name`        | string                              | yes      | The token's ID (DTCG dot-separated path).                              |
 | `$type`        | string                              | yes      | DTCG type.                                                             |
 | `$description` | string                              | no       | DTCG description.                                                      |
-| `$value`       | varies (DTCG type-dependent)        | yes      | Token value for the entry's mode.                                      |
-| `$deprecated`  | string \| boolean                   | no       | DTCG deprecation marker.                                               |
+| `$value`       | varies (DTCG type-dependent)        | yes      | Token value for the entry's `mode`. |
+| `$deprecated`  | string \| boolean                   | no       | DTCG deprecation marker. If the token doesn't declare one, it is inherited from its closest group that does. |
 | `$extensions`  | object                              | yes      | MUST include the `listing` key (§3); MAY include other vendor keys.    |
 
 ### `$extensions.listing`
@@ -113,14 +115,22 @@ Each entry has:
 | Field        | Type              | Required | Semantics                                                                    |
 |--------------|-------------------|----------|------------------------------------------------------------------------------|
 | `name`       | string            | yes      | Token identifier on this platform (CSS variable, Figma path, etc.).          |
-| `value`      | string            | no       | Built/serialised value on this platform.                                     |
+| `value` | string | no | Value as built on this platform. It MAY be a reference in the platform's own syntax, e.g. `var(--color-brand-500)`, when the build preserves references. |
 | `deprecated` | string \| boolean | no       | Per-platform deprecation marker. May diverge from token-level `$deprecated`. |
 
 ### `mode`
 
-- **Type:** string.
-- **Required:** no.
-- **Semantics:** the mode this entry corresponds to. Omitted when the entry corresponds to the default `.` mode.
+- **Type:** object. Keys are mode names, values are strings.
+- **Required:** no. MUST be omitted rather than empty.
+- **Semantics:** the mode values this entry is specific to, e.g. `{ "theme": "dark" }`.
+
+An entry MUST name every mode that changes what it says about its token or group, and SHOULD NOT name any other. A token that varies by several modes has one entry per combination of their values, e.g. `{ "theme": "dark", "density": "compact" }`. An entry without `mode` holds whatever the modes.
+
+Each key MUST be the `name` of one of the modes in `meta.modes`, and each value MUST be one of that mode's `values`.
+
+Producers SHALL resolve conflicts between modes. When several modes change a token, entries hold the result of applying them in the order that the source defines, such as the `resolutionOrder` of a DTCG resolver. Aliases are resolved for the same combination of modes. For any combination of values of all modes, at most one entry of a token or group SHALL match. When none does, the token doesn't exist in that combination, or the group has no description or deprecation.
+
+To find a token or group, consumers SHALL use a value for each mode in `meta.modes`: the one that they are asked for, or else the `default` of the mode. A mode without a `default` has to be given a value. The right entry is the one whose `mode` values all match. Consumers never have to combine entries, or to know the order of modes.
 
 ### `subtype`
 
@@ -163,6 +173,8 @@ Sub-property aliases inside structured values (e.g. a typography object referenc
 - **Semantics:** a valid CSS expression that previews the token. Producers MAY omit when no useful preview is computable.
 
 Producers MUST emit a string. Numeric internal values SHOULD be coerced to strings. Empty strings SHOULD NOT be emitted.
+
+References to other tokens MUST be resolved, even when the platforms preserve them, so that a preview renders on its own.
 
 ### `source`
 

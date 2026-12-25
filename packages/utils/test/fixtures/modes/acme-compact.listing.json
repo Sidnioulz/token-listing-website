@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "version": 1,
+    "authoringTool": "Style Dictionary",
+    "groups": [
+      {
+        "$name": "space",
+        "$description": "Space between elements, in dense layouts",
+        "$extensions": {
+          "listing": {}
+        }
+      },
+      {
+        "$name": "target",
+        "$description": "Sizes for mouse devices",
+        "$extensions": {
+          "listing": {}
+        }
+      }
+    ]
+  },
+  "data": [
+    {
+      "$name": "space.control",
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/space/control"
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.gap",
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "density/compact.json#/space/gap"
+          }
+        }
+      }
+    },
+    {
+      "$name": "space.inset",
+      "$type": "dimension",
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "density/compact.json#/space/inset"
+          }
+        }
+      }
+    },
+    {
+      "$name": "target.min",
+      "$type": "dimension",
+      "$description": "Minimum size of what people click",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "density/compact.json#/target/min"
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.card.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/legacy/card/padding"
+          }
+        }
+      }
+    },
+    {
+      "$name": "legacy.kept.padding",
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$deprecated": false,
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/legacy/kept/padding"
+          }
+        }
+      }
+    },
+    {
+      "$name": "radius.sm",
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$extensions": {
+        "listing": {
+          "platforms": {},
+          "source": {
+            "$ref": "base.json#/radius/sm"
+          }
+        }
+      }
+    }
+  ]
+}
